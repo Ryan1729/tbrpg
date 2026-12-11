@@ -98,4 +98,24 @@ app.ports.platform.subscribe((commands) => {
         }
     }
 });
+
+
+canvas.addEventListener(
+    "pointermove",
+    (event) => {
+        const rect = event.currentTarget.getBoundingClientRect();
+        const x = (event.pageX - rect.left) / rect.width;
+        const y = (event.pageY - rect.top) / rect.height;
+        app.ports.mouseMovePort.send({x, y})
+    }
+);
+
+canvas.addEventListener(
+    "pointerup",
+    (event) => {
+        app.ports.mouseUp.send(event.button)
+    }
+);
+
+
 </script>

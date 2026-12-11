@@ -1,10 +1,10 @@
-module GameModel exposing (GameModel(..), MouseX, MouseY, State, startLevel)
+module GameModel exposing (GameModel(..), State, startLevel)
 
 import Array exposing (Array)
 import Dict exposing (Dict)
 import Game exposing (DeltaX(..), DeltaY(..), LevelNum, Positioned, Score(..), Shake, SpriteIndex(..), X(..), XPos(..), Y(..), YPos(..), plainPositioned)
 import Map
-import Ports exposing (CommandRecords, noCmds, withNoCmd)
+import Ports exposing (CommandRecords, MouseX, MouseY, noCmds, withNoCmd)
 import Random exposing (Seed)
 import Randomness
 import Tile exposing (Tile)
@@ -20,14 +20,6 @@ type GameModel
     | Title (Maybe State) Seed
     | Running State
     | Dead State
-
-
-type alias MouseX =
-    Int
-
-
-type alias MouseY =
-    Int
 
 
 type alias State =

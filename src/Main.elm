@@ -4,11 +4,11 @@ import Array exposing (Array)
 import Browser
 import Browser.Events
 import Game exposing (DeltaX(..), DeltaY(..), H(..), LevelNum(..), Located, Positioned, Score(..), ScoreRow, Shake, SpriteIndex(..), W(..), X(..), Y(..), levelNumToString, moveX, moveY, screenShake)
-import GameModel exposing (GameModel(..), MouseX, MouseY, State, startLevel)
+import GameModel exposing (GameModel(..), State, startLevel)
 import Html
 import Json.Decode as JD
 import Map
-import Ports exposing (Colour(..), Sound(..), TextSpec, noCmds, withNoCmd)
+import Ports exposing (Colour(..), MouseFlags, MouseX, MouseY, Sound(..), TextSpec, noCmds, withNoCmd)
 import Random exposing (Seed)
 import Tile
 import Tiles exposing (Tiles)
@@ -113,7 +113,7 @@ drawState stateIn =
 
         cmds =
             pushText
-                { text = String.fromInt state.mouseX ++ ", " ++ String.fromInt state.mouseY
+                { text = String.fromFloat state.mouseX ++ ", " ++ String.fromFloat state.mouseY
                 , size = 32
                 , centered = False
                 , y = Y 32
@@ -267,29 +267,22 @@ subscriptions _ =
         , JD.field "key" JD.string
             |> JD.map keyToInputMsg
             |> Browser.Events.onKeyDown
-        , JD.map2 (\x y -> Input (MouseMove x y)) (JD.field "layerX" JD.int) (JD.field "layerY" JD.int)
-            |> Browser.Events.onMouseMove
-        , JD.map (Input << MouseUp) decodeButtons
-            |> Browser.Events.onMouseUp
+        , Ports.onMouseMove
+            (\res ->
+                case res of
+                    Ok xy ->
+                        Input (MouseMove xy.x xy.y)
+
+                    Err _ ->
+                        Input Other
+            )
+        , Ports.mouseUp (Input << MouseUp)
         ]
 
 
 type Msg
     = Tick
     | Input Input
-
-
-
--- See https://developer.mozilla.org/en-US/docs/Web/API/MouseEvent/buttons
-
-
-type alias MouseFlags =
-    Int
-
-
-decodeButtons : JD.Decoder MouseFlags
-decodeButtons =
-    JD.field "buttons" JD.int
 
 
 type Input

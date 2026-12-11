@@ -1,4 +1,4 @@
-port module Ports exposing (Colour(..), CommandRecord, CommandRecords, Sound(..), TextSpec, drawOverlay, drawSprite, drawSpriteAlpha, drawText, noCmds, perform, playSound, setCanvasDimensions, withNoCmd)
+port module Ports exposing (Colour(..), CommandRecord, CommandRecords, MouseFlags, MouseX, MouseY, Sound(..), TextSpec, drawOverlay, drawSprite, drawSpriteAlpha, drawText, mouseUp, noCmds, onMouseMove, perform, playSound, setCanvasDimensions, withNoCmd)
 
 import Array exposing (Array)
 import Game exposing (H(..), Located, Outcome(..), Score(..), ScoreRow, Shake, SpriteIndex(..), W(..), X(..), Y(..))
@@ -22,6 +22,38 @@ noCmds =
 withNoCmd : a -> ( a, CommandRecords )
 withNoCmd a =
     ( a, noCmds )
+
+
+type alias MouseX =
+    Float
+
+
+type alias MouseY =
+    Float
+
+
+port mouseMovePort : (JE.Value -> msg) -> Sub msg
+
+
+type alias MouseXY =
+    { x : MouseX, y : MouseY }
+
+
+onMouseMove : (Result JD.Error MouseXY -> msg) -> Sub msg
+onMouseMove mapper =
+    mouseMovePort
+        (mapper << JD.decodeValue (JD.map2 MouseXY (JD.field "x" JD.float) (JD.field "y" JD.float)))
+
+
+
+{- See https://developer.mozilla.org/en-US/docs/Web/API/MouseEvent/buttons -}
+
+
+type alias MouseFlags =
+    Int
+
+
+port mouseUp : (MouseFlags -> msg) -> Sub msg
 
 
 port platform : Array JE.Value -> Cmd msg

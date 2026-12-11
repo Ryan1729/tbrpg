@@ -4,7 +4,7 @@ import Array exposing (Array)
 import Browser
 import Browser.Events
 import Game exposing (DeltaX(..), DeltaY(..), H(..), LevelNum(..), Located, Positioned, Score(..), ScoreRow, Shake, SpriteIndex(..), W(..), X(..), Y(..), levelNumToString, moveX, moveY, screenShake)
-import GameModel exposing (GameModel(..), State, startLevel)
+import GameModel exposing (GameModel(..), MouseX, MouseY, State, startLevel)
 import Html
 import Json.Decode as JD
 import Map
@@ -108,8 +108,18 @@ drawState stateIn =
         state =
             { stateIn | shake = shake, seed = seed }
 
-        ( newTiles, cmds ) =
+        ( newTiles, cmds1 ) =
             drawTiles state.shake ( state.tiles, noCmds )
+
+        cmds =
+            pushText
+                { text = String.fromInt state.mouseX ++ ", " ++ String.fromInt state.mouseY
+                , size = 32
+                , centered = False
+                , y = Y 32
+                , colour = White
+                }
+                cmds1
     in
     ( { state | tiles = newTiles }
     , cmds
@@ -212,6 +222,7 @@ withCmdsMap mapper ( a, cmds ) =
     ( mapper a, cmds )
 
 
+updateGame : Input -> GameModel -> ( GameModel, Ports.CommandRecords )
 updateGame input model =
     case model of
         Title _ seed ->
@@ -233,6 +244,12 @@ updateGame input model =
                 Right ->
                     Running state |> withNoCmd
 
+                MouseMove x y ->
+                    Running { state | mouseX = x, mouseY = y } |> withNoCmd
+
+                MouseUp _ ->
+                    Running state |> withNoCmd
+
                 Other ->
                     Running state |> withNoCmd
 
@@ -247,11 +264,13 @@ updateGame input model =
 subscriptions _ =
     Sub.batch
         [ Browser.Events.onAnimationFrame (\_ -> Tick)
-
-        --Browser.Events.onClick (JD.succeed Tick)
         , JD.field "key" JD.string
-            |> JD.map toInput
+            |> JD.map keyToInputMsg
             |> Browser.Events.onKeyDown
+        , JD.map2 (\x y -> Input (MouseMove x y)) (JD.field "layerX" JD.int) (JD.field "layerY" JD.int)
+            |> Browser.Events.onMouseMove
+        , JD.map (Input << MouseUp) decodeButtons
+            |> Browser.Events.onMouseUp
         ]
 
 
@@ -260,16 +279,31 @@ type Msg
     | Input Input
 
 
+
+-- See https://developer.mozilla.org/en-US/docs/Web/API/MouseEvent/buttons
+
+
+type alias MouseFlags =
+    Int
+
+
+decodeButtons : JD.Decoder MouseFlags
+decodeButtons =
+    JD.field "buttons" JD.int
+
+
 type Input
     = Other
     | Up
     | Down
     | Left
     | Right
+    | MouseMove MouseX MouseY
+    | MouseUp MouseFlags
 
 
-toInput : String -> Msg
-toInput s =
+keyToInputMsg : String -> Msg
+keyToInputMsg s =
     Input
         (case s of
             "ArrowUp" ->

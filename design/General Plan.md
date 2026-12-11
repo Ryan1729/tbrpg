@@ -120,3 +120,17 @@ When your run starts one is picked, and it affects your run
 Unis get XP in combat.
 Half of the XP per mission is added as a bonus but spread through all units equally.
 
+Level 10: Class promotion. No items required!
+
+Could have hidden seals that give you better versions of the class
+
+Maybe seals can only be used on the main character
+
+Classes that you need to have previous classes to put on a character
+
+-----
+
+One move per turn, one action per turn. Make way to quickly input in one go
+
+D&D Attack of oppourtunity for archers, maybe?
+

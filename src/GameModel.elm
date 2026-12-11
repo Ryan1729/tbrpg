@@ -1,4 +1,4 @@
-module GameModel exposing (GameModel(..), State, startLevel)
+module GameModel exposing (GameModel(..), MouseX, MouseY, State, startLevel)
 
 import Array exposing (Array)
 import Dict exposing (Dict)
@@ -22,11 +22,21 @@ type GameModel
     | Dead State
 
 
+type alias MouseX =
+    Int
+
+
+type alias MouseY =
+    Int
+
+
 type alias State =
     { player : Positioned {}
     , seed : Seed
     , tiles : Tiles
     , shake : Shake
+    , mouseX : MouseX
+    , mouseY : MouseY
     }
 
 
@@ -48,6 +58,8 @@ startLevel seedIn =
                         , x = X 0
                         , y = Y 0
                         }
+                    , mouseX = 0
+                    , mouseY = 0
                     }
                 )
                 levelRes

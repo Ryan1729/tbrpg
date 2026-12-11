@@ -71,7 +71,7 @@ const actions = {
         if(centered){
             textX = (canvas.width-ctx.measureText(text).width)/2;
         }else{
-            textX = canvas.width+25;
+            textX = 0;
         }
 
         ctx.fillText(text, textX, textY);

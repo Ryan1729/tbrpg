@@ -35,7 +35,7 @@ fromArray default array =
                     )
                 |> Maybe.withDefault acc
         )
-        Array.empty
+        (Array.repeat LevelGrid.tileCount default)
         |> Dense
 
 

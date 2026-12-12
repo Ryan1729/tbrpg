@@ -33,6 +33,15 @@ type alias Position =
     Int
 
 
+
+{- Expects a number in [0, 1) -}
+
+
+fractionToPosition : Float -> Position
+fractionToPosition fraction =
+    (fraction * tilesPerSide) |> Basics.floor
+
+
 type XPos
     = XPos Position
 
@@ -205,7 +214,7 @@ inBounds : Positioned a -> Bool
 inBounds xy =
     case ( xy.xPos, xy.yPos ) of
         ( XPos x, YPos y ) ->
-            x > 0 && y > 0 && x < tilesPerSide - 1 && y < tilesPerSide - 1
+            x >= 0 && y >= 0 && x < tilesPerSide && y < tilesPerSide
 
 
 toXYPos : Int -> Positioned {}
@@ -228,7 +237,7 @@ toIndex xy =
             (case ( xy.xPos, xy.yPos ) of
                 ( XPos x, YPos y ) ->
                     y
-                        * tileCount
+                        * tilesPerSide
                         + x
             )
 

@@ -170,8 +170,8 @@ movementOverlay tiles centerXY =
 
 mouseXYToPosition : MouseXY -> Positioned {}
 mouseXYToPosition { x, y } =
-    { xPos = XPos (x * tileSize |> Basics.round)
-    , yPos = YPos (y * tileSize |> Basics.round)
+    { xPos = LevelGrid.fractionToPosition x |> XPos
+    , yPos = LevelGrid.fractionToPosition y |> YPos
     }
 
 

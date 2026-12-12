@@ -1,0 +1,236 @@
+module LevelGrid exposing (..)
+
+import Game exposing (H(..), Located, W(..), X(..), Y(..))
+import Random exposing (Generator, Seed)
+
+
+tileSize =
+    64
+
+
+tilesPerSide =
+    10
+
+
+tileCount =
+    tilesPerSide * tilesPerSide
+
+
+pixelWidth =
+    W (tileSize * tilesPerSide)
+
+
+pixelHeight =
+    H (tileSize * tilesPerSide)
+
+
+
+-- Position is the one-dimensional tile position of something on the map
+-- The type should only ever hold values inside [0, Numtiles - 1].
+
+
+type alias Position =
+    Int
+
+
+type XPos
+    = XPos Position
+
+
+moveX dx xx =
+    case xx of
+        XPos x ->
+            case dx of
+                DX0 ->
+                    XPos x
+
+                DX1 ->
+                    x + 1 |> XPos
+
+                DXm1 ->
+                    x - 1 |> XPos
+
+
+type YPos
+    = YPos Position
+
+
+moveY dy yy =
+    case yy of
+        YPos y ->
+            case dy of
+                DY0 ->
+                    YPos y
+
+                DY1 ->
+                    y + 1 |> YPos
+
+                DYm1 ->
+                    y - 1 |> YPos
+
+
+type alias Positioned a =
+    { a | xPos : XPos, yPos : YPos }
+
+
+dist : Positioned a -> Positioned b -> Int
+dist tile other =
+    case ( tile.xPos, tile.yPos ) of
+        ( XPos tX, YPos tY ) ->
+            case ( other.xPos, other.yPos ) of
+                ( XPos oX, YPos oY ) ->
+                    abs (tX - oX)
+                        + abs (tY - oY)
+
+
+plainPositioned : Positioned a -> Positioned {}
+plainPositioned { xPos, yPos } =
+    { xPos = xPos, yPos = yPos }
+
+
+type alias XYPos =
+    Positioned {}
+
+
+foldXY : (XYPos -> a -> a) -> a -> a
+foldXY folder initial =
+    List.foldl folder initial allLocations
+
+
+allLocations : List XYPos
+allLocations =
+    List.range 0 (tilesPerSide - 1)
+        |> List.foldr
+            (\y yAcc ->
+                List.range 0 (tilesPerSide - 1)
+                    |> List.foldr
+                        (\x xAcc ->
+                            { xPos = XPos x, yPos = YPos y } :: xAcc
+                        )
+                        yAcc
+            )
+            []
+
+
+type DeltaX
+    = DX0
+    | DX1
+    | DXm1
+
+
+type DeltaY
+    = DY0
+    | DY1
+    | DYm1
+
+
+
+-- This returns the deltas from the `source` to the `target`, if both deltas exist.
+-- That is, if `source` is at 2, 1 and `target` is at 1, 2 then `Just (DXm1, DY1)` will be returned.
+-- As another example, if `source` is at 1, 2 and `target` is at 1, 1 then `Just (DX0, DYm1)` will be returned.
+
+
+deltasFrom : { source : Positioned a, target : Positioned b } -> Maybe ( DeltaX, DeltaY )
+deltasFrom { source, target } =
+    case ( deltaXFrom source.xPos target.xPos, deltaYFrom source.yPos target.yPos ) of
+        ( Just dx, Just dy ) ->
+            Just ( dx, dy )
+
+        _ ->
+            Nothing
+
+
+deltaXFrom : XPos -> XPos -> Maybe DeltaX
+deltaXFrom sourceX targetX =
+    case ( sourceX, targetX ) of
+        ( XPos sX, XPos tX ) ->
+            let
+                delta =
+                    tX - sX
+            in
+            if delta == -1 then
+                Just DXm1
+
+            else if delta == 0 then
+                Just DX0
+
+            else if delta == 1 then
+                Just DX1
+
+            else
+                Nothing
+
+
+deltaYFrom : YPos -> YPos -> Maybe DeltaY
+deltaYFrom sourceY targetY =
+    case ( sourceY, targetY ) of
+        ( YPos sY, YPos tY ) ->
+            let
+                delta =
+                    tY - sY
+            in
+            if delta == -1 then
+                Just DYm1
+
+            else if delta == 0 then
+                Just DY0
+
+            else if delta == 1 then
+                Just DY1
+
+            else
+                Nothing
+
+
+getLocated : Positioned ignored -> Located {}
+getLocated { xPos, yPos } =
+    case ( xPos, yPos ) of
+        ( XPos xP, YPos yP ) ->
+            { x = toFloat xP |> X, y = toFloat yP |> Y }
+
+
+xyGen : Generator (Positioned {})
+xyGen =
+    let
+        coordIntGen =
+            tilesPerSide - 1 |> Random.int 0
+    in
+    Random.map2
+        (\xPos yPos -> { xPos = xPos, yPos = yPos })
+        (Random.map XPos coordIntGen)
+        (Random.map YPos coordIntGen)
+
+
+inBounds : Positioned a -> Bool
+inBounds xy =
+    case ( xy.xPos, xy.yPos ) of
+        ( XPos x, YPos y ) ->
+            x > 0 && y > 0 && x < tilesPerSide - 1 && y < tilesPerSide - 1
+
+
+toXYPos : Int -> Positioned {}
+toXYPos index =
+    { xPos =
+        XPos
+            (modBy tilesPerSide index)
+    , yPos =
+        YPos
+            (index
+                // tilesPerSide
+            )
+    }
+
+
+toIndex : Positioned a -> Maybe Position
+toIndex xy =
+    if inBounds xy then
+        Just
+            (case ( xy.xPos, xy.yPos ) of
+                ( XPos x, YPos y ) ->
+                    y
+                        * tileCount
+                        + x
+            )
+
+    else
+        Nothing

@@ -1,7 +1,6 @@
 module Map exposing (Level, generateLevel)
 
 import Array exposing (Array)
-import Game exposing (DeltaX(..), DeltaY(..), LevelNum(..), Located, Positioned, X(..), Y(..), moveX, moveY)
 import Random exposing (Generator, Seed)
 import Randomness
 import Tile exposing (Kind(..), Tile)

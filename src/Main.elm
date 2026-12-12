@@ -3,12 +3,14 @@ module Main exposing (..)
 import Array exposing (Array)
 import Browser
 import Browser.Events
-import Game exposing (DeltaX(..), DeltaY(..), H(..), LevelNum(..), Located, Positioned, Score(..), ScoreRow, Shake, SpriteIndex(..), W(..), X(..), Y(..), levelNumToString, moveX, moveY, screenShake)
+import Game exposing (H(..), Located, Shake, SpriteIndex(..), W(..), X(..), Y(..), screenShake)
 import GameModel exposing (GameModel(..), State, startLevel)
 import Html
 import Json.Decode as JD
+import LevelGrid exposing (DeltaX(..), DeltaY(..), Positioned, XPos(..), XYPos, YPos(..), dist, moveX, moveY, pixelHeight, pixelWidth, tileSize)
 import Map
-import Ports exposing (Colour(..), MouseFlags, MouseX, MouseY, Sound(..), TextSpec, noCmds, withNoCmd)
+import Overlay exposing (Overlay)
+import Ports exposing (Colour(..), MouseFlags, MouseX, MouseXY, MouseY, Sound(..), TextSpec, noCmds, withNoCmd)
 import Random exposing (Seed)
 import Tile
 import Tiles exposing (Tiles)
@@ -79,7 +81,7 @@ drawTitle : CommandRecords -> CommandRecords
 drawTitle =
     let
         halfHeight =
-            case Game.pixelHeight of
+            case pixelHeight of
                 H h ->
                     h / 2
     in
@@ -111,15 +113,18 @@ drawState stateIn =
         ( newTiles, cmds1 ) =
             drawTiles state.shake ( state.tiles, noCmds )
 
+        cmds2 =
+            drawTileOverlays state.shake state.mouseXY newTiles cmds1
+
         cmds =
             pushText
-                { text = String.fromFloat state.mouseX ++ ", " ++ String.fromFloat state.mouseY
+                { text = String.fromFloat state.mouseXY.x ++ ", " ++ String.fromFloat state.mouseXY.y
                 , size = 32
                 , centered = False
                 , y = Y 32
                 , colour = White
                 }
-                cmds1
+                cmds2
     in
     ( { state | tiles = newTiles }
     , cmds
@@ -128,7 +133,7 @@ drawState stateIn =
 
 drawTiles : Shake -> ( Tiles, CommandRecords ) -> ( Tiles, CommandRecords )
 drawTiles shake =
-    Tiles.foldXY
+    LevelGrid.foldXY
         (\xy ( tiles, oldCmds ) ->
             let
                 tile =
@@ -137,8 +142,51 @@ drawTiles shake =
                 ( newTile, newCmds ) =
                     Tile.draw shake ( tile, oldCmds )
             in
-            ( Tiles.transform (\_ -> newTile) newTile tiles, newCmds )
+            ( Tiles.set newTile tiles, newCmds )
         )
+
+
+moveSpriteIndex : SpriteIndex
+moveSpriteIndex =
+    SpriteIndex 8
+
+
+
+{- TODO add more params indicating things like movement radius, etc -}
+
+
+movementOverlay : Tiles -> XYPos -> Overlay
+movementOverlay tiles centerXY =
+    LevelGrid.foldXY
+        (\xy acc ->
+            if dist centerXY xy < 5 && Tiles.isPassable tiles xy then
+                Overlay.set xy moveSpriteIndex acc
+
+            else
+                acc
+        )
+        Overlay.empty
+
+
+mouseXYToPosition : MouseXY -> Positioned {}
+mouseXYToPosition { x, y } =
+    { xPos = XPos (x * tileSize |> Basics.round)
+    , yPos = YPos (y * tileSize |> Basics.round)
+    }
+
+
+drawTileOverlays : Shake -> MouseXY -> Tiles -> CommandRecords -> CommandRecords
+drawTileOverlays shake mouseXY tiles oldCmds =
+    let
+        centerXY : Positioned {}
+        centerXY =
+            mouseXYToPosition mouseXY
+
+        overlay : Overlay
+        overlay =
+            movementOverlay tiles centerXY
+    in
+    Overlay.fold (\xy sprite -> Array.push (Ports.drawSprite shake (LevelGrid.getLocated xy) sprite)) oldCmds overlay
 
 
 arrayAndThen : (a -> Array b) -> Array a -> Array b
@@ -177,7 +225,7 @@ init flags =
                     ++ JD.errorToString error
                     |> Error
             }
-    , Ports.setCanvasDimensions ( Game.pixelWidth, Game.pixelHeight )
+    , Ports.setCanvasDimensions ( pixelWidth, pixelHeight )
         |> Array.repeat 1
         |> Ports.perform
     )
@@ -245,7 +293,7 @@ updateGame input model =
                     Running state |> withNoCmd
 
                 MouseMove x y ->
-                    Running { state | mouseX = x, mouseY = y } |> withNoCmd
+                    Running { state | mouseXY = { x = x, y = y } } |> withNoCmd
 
                 MouseUp _ ->
                     Running state |> withNoCmd

@@ -1,9 +1,10 @@
-port module Ports exposing (Colour(..), CommandRecord, CommandRecords, MouseFlags, MouseX, MouseY, Sound(..), TextSpec, drawOverlay, drawSprite, drawSpriteAlpha, drawText, mouseUp, noCmds, onMouseMove, perform, playSound, setCanvasDimensions, withNoCmd)
+port module Ports exposing (Colour(..), CommandRecord, CommandRecords, MouseFlags, MouseX, MouseXY, MouseY, Sound(..), TextSpec, drawOverlay, drawSprite, drawSpriteAlpha, drawText, mouseUp, noCmds, onMouseMove, perform, playSound, setCanvasDimensions, withNoCmd)
 
 import Array exposing (Array)
-import Game exposing (H(..), Located, Outcome(..), Score(..), ScoreRow, Shake, SpriteIndex(..), W(..), X(..), Y(..))
+import Game exposing (H(..), Located, Outcome(..), Shake, SpriteIndex(..), W(..), X(..), Y(..))
 import Json.Decode as JD
 import Json.Encode as JE
+import LevelGrid
 
 
 type CommandRecord
@@ -91,15 +92,15 @@ drawSpriteAlpha alpha shake { x, y } spriteIndex =
         , ( "x"
           , case ( x, shake.x ) of
                 ( X bareX, X sX ) ->
-                    JE.float (bareX * Game.tileSize + sX)
+                    JE.float (bareX * LevelGrid.tileSize + sX)
           )
         , ( "y"
           , case ( y, shake.y ) of
                 ( Y bareY, Y sY ) ->
-                    JE.float (bareY * Game.tileSize + sY)
+                    JE.float (bareY * LevelGrid.tileSize + sY)
           )
         , ( "tileSize"
-          , JE.float Game.tileSize
+          , JE.float LevelGrid.tileSize
           )
         ]
         |> CommandRecord

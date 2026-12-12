@@ -1,7 +1,8 @@
 module Tile exposing (..)
 
 import Array exposing (Array)
-import Game exposing (Located, Positioned, Shake, SpriteIndex(..), X(..), XPos(..), Y(..), YPos(..))
+import Game exposing (Located, Shake, SpriteIndex(..), X(..), Y(..))
+import LevelGrid exposing (Positioned, XPos(..), YPos(..), getLocated)
 import Ports
 
 
@@ -15,13 +16,6 @@ type alias Tile =
     Positioned
         { kind : Kind
         }
-
-
-getLocated : Tile -> Located {}
-getLocated { xPos, yPos } =
-    case ( xPos, yPos ) of
-        ( XPos xP, YPos yP ) ->
-            { x = toFloat xP |> X, y = toFloat yP |> Y }
 
 
 draw : Shake -> ( Tile, Ports.CommandRecords ) -> ( Tile, Ports.CommandRecords )

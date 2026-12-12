@@ -2,9 +2,10 @@ module GameModel exposing (GameModel(..), State, startLevel)
 
 import Array exposing (Array)
 import Dict exposing (Dict)
-import Game exposing (DeltaX(..), DeltaY(..), LevelNum, Positioned, Score(..), Shake, SpriteIndex(..), X(..), XPos(..), Y(..), YPos(..), plainPositioned)
+import Game exposing (Shake, SpriteIndex(..), X(..), Y(..))
+import LevelGrid exposing (Positioned, XPos(..), YPos(..), plainPositioned)
 import Map
-import Ports exposing (CommandRecords, MouseX, MouseY, noCmds, withNoCmd)
+import Ports exposing (CommandRecords, MouseX, MouseXY, MouseY, noCmds, withNoCmd)
 import Random exposing (Seed)
 import Randomness
 import Tile exposing (Tile)
@@ -27,8 +28,7 @@ type alias State =
     , seed : Seed
     , tiles : Tiles
     , shake : Shake
-    , mouseX : MouseX
-    , mouseY : MouseY
+    , mouseXY : MouseXY
     }
 
 
@@ -50,8 +50,7 @@ startLevel seedIn =
                         , x = X 0
                         , y = Y 0
                         }
-                    , mouseX = 0
-                    , mouseY = 0
+                    , mouseXY = { x = 0, y = 0 }
                     }
                 )
                 levelRes

@@ -3,7 +3,7 @@ module GameModel exposing (GameModel(..), State, startLevel)
 import Array exposing (Array)
 import Dict exposing (Dict)
 import Game exposing (Shake, SpriteIndex(..), X(..), Y(..))
-import LevelGrid exposing (Positioned, XPos(..), YPos(..), plainPositioned)
+import LevelGrid exposing (Positioned, XPos(..), XYPos, YPos(..), plainPositioned)
 import Map
 import Ports exposing (CommandRecords, MouseX, MouseXY, MouseY, noCmds, withNoCmd)
 import Random exposing (Seed)
@@ -34,6 +34,7 @@ type alias State =
     , units : Units
     , shake : Shake
     , mouseXY : MouseXY
+    , selection : XYPos
     }
 
 
@@ -81,6 +82,7 @@ startLevel seedIn mapTemplate =
                         , y = Y 0
                         }
                     , mouseXY = { x = 0, y = 0 }
+                    , selection = LevelGrid.xy 0 0
                     }
                 )
                 levelRes

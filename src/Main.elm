@@ -7,7 +7,7 @@ import Game exposing (H(..), Located, Shake, SpriteIndex(..), W(..), X(..), Y(..
 import GameModel exposing (GameModel(..), State, startLevel)
 import Html
 import Json.Decode as JD
-import LevelGrid exposing (DeltaX(..), DeltaY(..), Positioned, XPos(..), XYPos, YPos(..), dist, getLocated, moveX, moveY, pixelHeight, pixelWidth, tileSize)
+import LevelGrid exposing (DeltaX(..), DeltaY(..), Positioned, XPos(..), XYPos, YPos(..), dist, getLocated, moveX, moveXY, moveY, pixelHeight, pixelWidth, tileSize)
 import Map
 import Overlay exposing (Overlay)
 import Ports exposing (Colour(..), MouseFlags, MouseX, MouseXY, MouseY, Sound(..), TextSpec, noCmds, withNoCmd)
@@ -112,6 +112,24 @@ pushText textSpec =
         |> Array.push
 
 
+debugDrawMouseCoords state =
+    pushText
+        { text = String.fromFloat state.mouseXY.x ++ ", " ++ String.fromFloat state.mouseXY.y
+        , size = 32
+        , centered = False
+        , y = Y 32
+        , colour = White
+        }
+
+
+drawSelectrum : State -> CommandRecords -> CommandRecords
+drawSelectrum { shake, selection } =
+    Array.push
+        (SpriteIndex 10
+            |> Ports.drawSprite shake (getLocated selection)
+        )
+
+
 drawState : State -> ( State, CommandRecords )
 drawState stateIn =
     let
@@ -125,13 +143,8 @@ drawState stateIn =
             drawTiles state noCmds
                 |> drawTileOverlays state
                 |> drawUnits state
-                |> pushText
-                    { text = String.fromFloat state.mouseXY.x ++ ", " ++ String.fromFloat state.mouseXY.y
-                    , size = 32
-                    , centered = False
-                    , y = Y 32
-                    , colour = White
-                    }
+                |> drawSelectrum state
+                |> debugDrawMouseCoords state
     in
     ( state
     , cmds
@@ -298,16 +311,16 @@ updateGame input model =
             case input of
                 -- placeholders for later
                 Up ->
-                    Running state |> withNoCmd
+                    Running { state | selection = moveXY DX0 DYm1 state.selection } |> withNoCmd
 
                 Down ->
-                    Running state |> withNoCmd
+                    Running { state | selection = moveXY DX0 DY1 state.selection } |> withNoCmd
 
                 Left ->
-                    Running state |> withNoCmd
+                    Running { state | selection = moveXY DXm1 DY0 state.selection } |> withNoCmd
 
                 Right ->
-                    Running state |> withNoCmd
+                    Running { state | selection = moveXY DX1 DY0 state.selection } |> withNoCmd
 
                 MouseMove x y ->
                     Running { state | mouseXY = { x = x, y = y } } |> withNoCmd

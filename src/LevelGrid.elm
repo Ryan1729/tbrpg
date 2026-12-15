@@ -106,6 +106,13 @@ xy x y =
     { xPos = XPos x, yPos = YPos y }
 
 
+moveXY : DeltaX -> DeltaY -> XYPos -> XYPos
+moveXY dx dy xy_ =
+    { xPos = moveX dx xy_.xPos
+    , yPos = moveY dy xy_.yPos
+    }
+
+
 foldXY : (XYPos -> a -> a) -> a -> a
 foldXY folder initial =
     List.foldl folder initial allLocations

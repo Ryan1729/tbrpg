@@ -18,20 +18,17 @@ type alias Tile =
         }
 
 
-draw : Shake -> ( Tile, Ports.CommandRecords ) -> ( Tile, Ports.CommandRecords )
-draw shake ( tile, commandsIn ) =
+draw : Shake -> Tile -> Ports.CommandRecords -> Ports.CommandRecords
+draw shake tile commandsIn =
     let
         located =
             getLocated tile
-
-        commands =
-            Array.push
-                (sprite tile.kind
-                    |> Ports.drawSprite shake located
-                )
-                commandsIn
     in
-    ( tile, commands )
+    Array.push
+        (sprite tile.kind
+            |> Ports.drawSprite shake located
+        )
+        commandsIn
 
 
 sprite : Kind -> SpriteIndex

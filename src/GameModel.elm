@@ -8,8 +8,13 @@ import Map
 import Ports exposing (CommandRecords, MouseX, MouseXY, MouseY, noCmds, withNoCmd)
 import Random exposing (Seed)
 import Randomness
+import Template.Map
+import Template.Unit
+import Template.Units
 import Tile exposing (Tile)
 import Tiles exposing (Tiles)
+import Unit exposing (Unit)
+import Units exposing (Units)
 
 
 initialSpawnRate =
@@ -24,27 +29,52 @@ type GameModel
 
 
 type alias State =
-    { player : Positioned {}
-    , seed : Seed
+    { seed : Seed
     , tiles : Tiles
+    , units : Units
     , shake : Shake
     , mouseXY : MouseXY
     }
 
 
-startLevel : Seed -> GameModel
-startLevel seedIn =
+unitKindfromTemplate : Template.Unit.Kind -> Unit.Kind
+unitKindfromTemplate kind =
+    case kind of
+        Template.Unit.Hat ->
+            Unit.Hat
+
+
+unitfromTemplate : Template.Unit.Unit -> Unit
+unitfromTemplate unitTemplate =
+    { kind = unitKindfromTemplate unitTemplate.kind
+    }
+
+
+unitsfromTemplate : Template.Map.Map -> Units
+unitsfromTemplate mapTemplate =
+    Template.Units.fold
+        (\xy unitTemplate -> Units.set xy (unitfromTemplate unitTemplate))
+        Units.empty
+        mapTemplate.units
+
+
+startLevel : Seed -> Template.Map.Map -> GameModel
+startLevel seedIn mapTemplate =
     let
         ( levelRes, seed1 ) =
             Random.step Map.generateLevel seedIn
+
+        units : Units
+        units =
+            unitsfromTemplate mapTemplate
 
         stateRes : Result String State
         stateRes =
             Result.map
                 (\tiles ->
-                    { player = { xPos = XPos 0, yPos = YPos 0 }
-                    , seed = seedIn
+                    { seed = seedIn
                     , tiles = tiles
+                    , units = units
                     , shake =
                         { amount = 0
                         , x = X 0

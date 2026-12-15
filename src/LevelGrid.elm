@@ -101,6 +101,11 @@ type alias XYPos =
     Positioned {}
 
 
+xy : Position -> Position -> XYPos
+xy x y =
+    { xPos = XPos x, yPos = YPos y }
+
+
 foldXY : (XYPos -> a -> a) -> a -> a
 foldXY folder initial =
     List.foldl folder initial allLocations
@@ -211,8 +216,8 @@ xyGen =
 
 
 inBounds : Positioned a -> Bool
-inBounds xy =
-    case ( xy.xPos, xy.yPos ) of
+inBounds xy_ =
+    case ( xy_.xPos, xy_.yPos ) of
         ( XPos x, YPos y ) ->
             x >= 0 && y >= 0 && x < tilesPerSide && y < tilesPerSide
 
@@ -231,10 +236,10 @@ toXYPos index =
 
 
 toIndex : Positioned a -> Maybe Position
-toIndex xy =
-    if inBounds xy then
+toIndex xy_ =
+    if inBounds xy_ then
         Just
-            (case ( xy.xPos, xy.yPos ) of
+            (case ( xy_.xPos, xy_.yPos ) of
                 ( XPos x, YPos y ) ->
                     y
                         * tilesPerSide

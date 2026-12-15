@@ -7,13 +7,18 @@ import Game exposing (H(..), Located, Shake, SpriteIndex(..), W(..), X(..), Y(..
 import GameModel exposing (GameModel(..), State, startLevel)
 import Html
 import Json.Decode as JD
-import LevelGrid exposing (DeltaX(..), DeltaY(..), Positioned, XPos(..), XYPos, YPos(..), dist, moveX, moveY, pixelHeight, pixelWidth, tileSize)
+import LevelGrid exposing (DeltaX(..), DeltaY(..), Positioned, XPos(..), XYPos, YPos(..), dist, getLocated, moveX, moveY, pixelHeight, pixelWidth, tileSize)
 import Map
 import Overlay exposing (Overlay)
 import Ports exposing (Colour(..), MouseFlags, MouseX, MouseXY, MouseY, Sound(..), TextSpec, noCmds, withNoCmd)
 import Random exposing (Seed)
+import Template.Map
+import Template.Maps
+import Template.Units
 import Tile
 import Tiles exposing (Tiles)
+import Unit exposing (Unit)
+import Units exposing (Units)
 
 
 main =
@@ -32,8 +37,14 @@ type alias Model =
 
 startGame : Seed -> GameModel
 startGame seedIn =
-    -- TODO have a main menu etc. then start levels as a separate step
-    startLevel seedIn
+    -- TODO have a main menu etc. then start levels as a separate step.
+    -- TODO somehow select which level to play from the available templates
+    let
+        mapTemplate : Template.Map.Map
+        mapTemplate =
+            Template.Maps.first
+    in
+    startLevel seedIn mapTemplate
 
 
 draw : Model -> ( Model, CommandRecords )
@@ -110,40 +121,46 @@ drawState stateIn =
         state =
             { stateIn | shake = shake, seed = seed }
 
-        ( newTiles, cmds1 ) =
-            drawTiles state.shake ( state.tiles, noCmds )
-
-        cmds2 =
-            drawTileOverlays state.shake state.mouseXY newTiles cmds1
-
         cmds =
-            pushText
-                { text = String.fromFloat state.mouseXY.x ++ ", " ++ String.fromFloat state.mouseXY.y
-                , size = 32
-                , centered = False
-                , y = Y 32
-                , colour = White
-                }
-                cmds2
+            drawTiles state noCmds
+                |> drawTileOverlays state
+                |> drawUnits state
+                |> pushText
+                    { text = String.fromFloat state.mouseXY.x ++ ", " ++ String.fromFloat state.mouseXY.y
+                    , size = 32
+                    , centered = False
+                    , y = Y 32
+                    , colour = White
+                    }
     in
-    ( { state | tiles = newTiles }
+    ( state
     , cmds
     )
 
 
-drawTiles : Shake -> ( Tiles, CommandRecords ) -> ( Tiles, CommandRecords )
-drawTiles shake =
+drawTiles : State -> CommandRecords -> CommandRecords
+drawTiles { shake, tiles } =
     LevelGrid.foldXY
-        (\xy ( tiles, oldCmds ) ->
+        (\xy oldCmds ->
             let
                 tile =
                     Tiles.get tiles xy
-
-                ( newTile, newCmds ) =
-                    Tile.draw shake ( tile, oldCmds )
             in
-            ( Tiles.set newTile tiles, newCmds )
+            Tile.draw shake tile oldCmds
         )
+
+
+drawUnits : State -> CommandRecords -> CommandRecords
+drawUnits { shake, units } oldCmds =
+    let
+        folder : XYPos -> Unit -> CommandRecords -> CommandRecords
+        folder xy unit cmds =
+            Unit.draw shake (getLocated xy) unit cmds
+    in
+    Units.fold
+        folder
+        oldCmds
+        units
 
 
 moveSpriteIndex : SpriteIndex
@@ -175,8 +192,8 @@ mouseXYToPosition { x, y } =
     }
 
 
-drawTileOverlays : Shake -> MouseXY -> Tiles -> CommandRecords -> CommandRecords
-drawTileOverlays shake mouseXY tiles oldCmds =
+drawTileOverlays : State -> CommandRecords -> CommandRecords
+drawTileOverlays { shake, mouseXY, tiles } oldCmds =
     let
         centerXY : Positioned {}
         centerXY =

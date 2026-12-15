@@ -1,4 +1,4 @@
-module PerTile.Sparse exposing (Sparse, empty, fold, set)
+module PerTile.Sparse exposing (Sparse, empty, fold, fromList, set)
 
 import Dict exposing (Dict)
 import LevelGrid exposing (Positioned, toIndex, toXYPos)
@@ -11,6 +11,21 @@ type Sparse a
 empty : Sparse a
 empty =
     Sparse Dict.empty
+
+
+fromList : List ( Positioned {}, a ) -> Sparse a
+fromList =
+    List.foldl
+        (\( xy, value ) acc ->
+            case toIndex xy of
+                Nothing ->
+                    acc
+
+                Just i ->
+                    Dict.insert i value acc
+        )
+        Dict.empty
+        >> Sparse
 
 
 set : Positioned {} -> element -> Sparse element -> Sparse element

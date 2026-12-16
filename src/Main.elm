@@ -3,14 +3,16 @@ module Main exposing (..)
 import Array exposing (Array)
 import Browser
 import Browser.Events
+import Draw exposing (drawState, drawTitle, mouseXYToPosition)
 import Game exposing (H(..), Located, Shake, SpriteIndex(..), W(..), X(..), Y(..), screenShake)
-import GameModel exposing (GameModel(..), State, startLevel)
+import GameModel exposing (GameModel(..), SelectionState(..), State, startLevel)
 import Html
 import Json.Decode as JD
 import LevelGrid exposing (DeltaX(..), DeltaY(..), Positioned, XPos(..), XYPos, YPos(..), dist, getLocated, moveX, moveXY, moveY, pixelHeight, pixelWidth, tileSize)
 import Map
+import MouseButton exposing (MouseButton)
 import Overlay exposing (Overlay)
-import Ports exposing (Colour(..), MouseFlags, MouseX, MouseXY, MouseY, Sound(..), TextSpec, noCmds, withNoCmd)
+import Ports exposing (Colour(..), CommandRecords, MouseX, MouseXY, MouseY, Sound(..), TextSpec, noCmds, withNoCmd)
 import Random exposing (Seed)
 import Template.Map
 import Template.Maps
@@ -45,188 +47,6 @@ startGame seedIn =
             Template.Maps.first
     in
     startLevel seedIn mapTemplate
-
-
-draw : Model -> ( Model, CommandRecords )
-draw model =
-    let
-        { game } =
-            model
-
-        gameToModel g =
-            { model | game = g }
-    in
-    case game of
-        Title Nothing _ ->
-            ( model
-            , drawTitle Array.empty
-            )
-
-        Title (Just state) seed ->
-            let
-                ( newState, cmds ) =
-                    drawState state
-            in
-            ( newState, drawTitle cmds )
-                |> withCmdsMap (\s -> Title (Just s) seed |> gameToModel)
-
-        Running state ->
-            drawState state
-                |> withCmdsMap (Running >> gameToModel)
-
-        Dead state ->
-            drawState state
-                |> withCmdsMap (Dead >> gameToModel)
-
-        Error _ ->
-            ( model
-            , Array.push Ports.drawOverlay Array.empty
-            )
-
-
-type alias CommandRecords =
-    Array Ports.CommandRecord
-
-
-drawTitle : CommandRecords -> CommandRecords
-drawTitle =
-    let
-        halfHeight =
-            case pixelHeight of
-                H h ->
-                    h / 2
-    in
-    Array.push Ports.drawOverlay
-        >> pushText
-            { text = "TBRPG"
-            , size = 70
-            , centered = True
-            , y = halfHeight - 110 |> Y
-            , colour = White
-            }
-
-
-pushText : TextSpec -> CommandRecords -> CommandRecords
-pushText textSpec =
-    Ports.drawText textSpec
-        |> Array.push
-
-
-debugDrawMouseCoords state =
-    pushText
-        { text = String.fromFloat state.mouseXY.x ++ ", " ++ String.fromFloat state.mouseXY.y
-        , size = 32
-        , centered = False
-        , y = Y 32
-        , colour = White
-        }
-
-
-drawSelectrum : State -> CommandRecords -> CommandRecords
-drawSelectrum { shake, selection } =
-    Array.push
-        (SpriteIndex 10
-            |> Ports.drawSprite shake (getLocated selection)
-        )
-
-
-drawState : State -> ( State, CommandRecords )
-drawState stateIn =
-    let
-        ( shake, seed ) =
-            Random.step (screenShake stateIn.shake) stateIn.seed
-
-        state =
-            { stateIn | shake = shake, seed = seed }
-
-        cmds =
-            drawTiles state noCmds
-                |> drawTileOverlays state
-                |> drawUnits state
-                |> drawSelectrum state
-                |> debugDrawMouseCoords state
-    in
-    ( state
-    , cmds
-    )
-
-
-drawTiles : State -> CommandRecords -> CommandRecords
-drawTiles { shake, tiles } =
-    LevelGrid.foldXY
-        (\xy oldCmds ->
-            let
-                tile =
-                    Tiles.get tiles xy
-            in
-            Tile.draw shake tile oldCmds
-        )
-
-
-drawUnits : State -> CommandRecords -> CommandRecords
-drawUnits { shake, units } oldCmds =
-    let
-        folder : XYPos -> Unit -> CommandRecords -> CommandRecords
-        folder xy unit cmds =
-            Unit.draw shake (getLocated xy) unit cmds
-    in
-    Units.fold
-        folder
-        oldCmds
-        units
-
-
-moveSpriteIndex : SpriteIndex
-moveSpriteIndex =
-    SpriteIndex 8
-
-
-
-{- TODO add more params indicating things like movement radius, etc -}
-
-
-movementOverlay : Tiles -> XYPos -> Overlay
-movementOverlay tiles centerXY =
-    LevelGrid.foldXY
-        (\xy acc ->
-            if dist centerXY xy < 5 && Tiles.isPassable tiles xy then
-                Overlay.set xy moveSpriteIndex acc
-
-            else
-                acc
-        )
-        Overlay.empty
-
-
-mouseXYToPosition : MouseXY -> Positioned {}
-mouseXYToPosition { x, y } =
-    { xPos = LevelGrid.fractionToPosition x |> XPos
-    , yPos = LevelGrid.fractionToPosition y |> YPos
-    }
-
-
-drawTileOverlays : State -> CommandRecords -> CommandRecords
-drawTileOverlays { shake, mouseXY, tiles } oldCmds =
-    let
-        centerXY : Positioned {}
-        centerXY =
-            mouseXYToPosition mouseXY
-
-        overlay : Overlay
-        overlay =
-            movementOverlay tiles centerXY
-    in
-    Overlay.fold (\xy sprite -> Array.push (Ports.drawSprite shake (LevelGrid.getLocated xy) sprite)) oldCmds overlay
-
-
-arrayAndThen : (a -> Array b) -> Array a -> Array b
-arrayAndThen callback array =
-    Array.foldl
-        (\a acc ->
-            Array.append acc (callback a)
-        )
-        Array.empty
-        array
 
 
 type alias Flags =
@@ -271,6 +91,43 @@ performWithModel ( model, cmds ) =
     ( model, Ports.perform cmds )
 
 
+draw : Model -> ( Model, CommandRecords )
+draw model =
+    let
+        { game } =
+            model
+
+        gameToModel g =
+            { model | game = g }
+    in
+    case game of
+        Title Nothing _ ->
+            ( model
+            , drawTitle Array.empty
+            )
+
+        Title (Just state) seed ->
+            let
+                ( newState, cmds ) =
+                    drawState state
+            in
+            ( newState, drawTitle cmds )
+                |> withCmdsMap (\s -> Title (Just s) seed |> gameToModel)
+
+        Running state ->
+            drawState state
+                |> withCmdsMap (Running >> gameToModel)
+
+        Dead state ->
+            drawState state
+                |> withCmdsMap (Dead >> gameToModel)
+
+        Error _ ->
+            ( model
+            , Array.push Ports.drawOverlay Array.empty
+            )
+
+
 update msg model =
     case msg of
         Tick ->
@@ -311,22 +168,26 @@ updateGame input model =
             case input of
                 -- placeholders for later
                 Up ->
-                    Running { state | selection = moveXY DX0 DYm1 state.selection } |> withNoCmd
+                    Running state |> withNoCmd
 
                 Down ->
-                    Running { state | selection = moveXY DX0 DY1 state.selection } |> withNoCmd
+                    Running state |> withNoCmd
 
                 Left ->
-                    Running { state | selection = moveXY DXm1 DY0 state.selection } |> withNoCmd
+                    Running state |> withNoCmd
 
                 Right ->
-                    Running { state | selection = moveXY DX1 DY0 state.selection } |> withNoCmd
+                    Running state |> withNoCmd
 
                 MouseMove x y ->
                     Running { state | mouseXY = { x = x, y = y } } |> withNoCmd
 
-                MouseUp _ ->
-                    Running state |> withNoCmd
+                MouseUp button ->
+                    if button == MouseButton.Main then
+                        Running { state | selection = mouseXYToPosition state.mouseXY |> SelectMove } |> withNoCmd
+
+                    else
+                        Running state |> withNoCmd
 
                 Other ->
                     Running state |> withNoCmd
@@ -354,7 +215,7 @@ subscriptions _ =
                     Err _ ->
                         Input Other
             )
-        , Ports.mouseUp (Input << MouseUp)
+        , Ports.onMouseUp (Input << MouseUp)
         ]
 
 
@@ -370,7 +231,7 @@ type Input
     | Left
     | Right
     | MouseMove MouseX MouseY
-    | MouseUp MouseFlags
+    | MouseUp MouseButton
 
 
 keyToInputMsg : String -> Msg

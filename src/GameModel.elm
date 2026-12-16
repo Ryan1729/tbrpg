@@ -1,4 +1,4 @@
-module GameModel exposing (GameModel(..), State, startLevel)
+module GameModel exposing (GameModel(..), SelectionState(..), State, startLevel)
 
 import Array exposing (Array)
 import Dict exposing (Dict)
@@ -28,13 +28,18 @@ type GameModel
     | Dead State
 
 
+type SelectionState
+    = SelectUnit
+    | SelectMove XYPos
+
+
 type alias State =
     { seed : Seed
     , tiles : Tiles
     , units : Units
     , shake : Shake
     , mouseXY : MouseXY
-    , selection : XYPos
+    , selection : SelectionState
     }
 
 
@@ -82,7 +87,7 @@ startLevel seedIn mapTemplate =
                         , y = Y 0
                         }
                     , mouseXY = { x = 0, y = 0 }
-                    , selection = LevelGrid.xy 0 0
+                    , selection = SelectUnit
                     }
                 )
                 levelRes

@@ -1,10 +1,11 @@
-port module Ports exposing (Colour(..), CommandRecord, CommandRecords, MouseFlags, MouseX, MouseXY, MouseY, Sound(..), TextSpec, drawOverlay, drawSprite, drawSpriteAlpha, drawText, mouseUp, noCmds, onMouseMove, perform, playSound, setCanvasDimensions, withNoCmd)
+port module Ports exposing (Colour(..), CommandRecord, CommandRecords, MouseX, MouseXY, MouseY, Sound(..), TextSpec, drawOverlay, drawSprite, drawSpriteAlpha, drawText, noCmds, onMouseMove, onMouseUp, perform, playSound, setCanvasDimensions, withNoCmd)
 
 import Array exposing (Array)
 import Game exposing (H(..), Located, Outcome(..), Shake, SpriteIndex(..), W(..), X(..), Y(..))
 import Json.Decode as JD
 import Json.Encode as JE
 import LevelGrid
+import MouseButton exposing (MouseButton)
 
 
 type CommandRecord
@@ -47,14 +48,41 @@ onMouseMove mapper =
 
 
 
-{- See https://developer.mozilla.org/en-US/docs/Web/API/MouseEvent/buttons -}
+{- See https://developer.mozilla.org/en-US/docs/Web/API/MouseEvent/button -}
 
 
-type alias MouseFlags =
+type alias MouseEnum =
     Int
 
 
-port mouseUp : (MouseFlags -> msg) -> Sub msg
+port mouseUpPort : (MouseEnum -> msg) -> Sub msg
+
+
+onMouseUp : (MouseButton -> msg) -> Sub msg
+onMouseUp mapper =
+    mouseUpPort
+        (mapper
+            << (\enum ->
+                    case enum of
+                        0 ->
+                            MouseButton.Main
+
+                        1 ->
+                            MouseButton.Auxiliary
+
+                        2 ->
+                            MouseButton.Secondary
+
+                        3 ->
+                            MouseButton.Fourth
+
+                        4 ->
+                            MouseButton.Fifth
+
+                        _ ->
+                            MouseButton.Unknown
+               )
+        )
 
 
 port platform : Array JE.Value -> Cmd msg

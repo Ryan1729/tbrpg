@@ -1,0 +1,154 @@
+module Draw exposing (drawState, drawTitle, mouseXYToPosition)
+
+import Array exposing (Array)
+import Browser
+import Browser.Events
+import Game exposing (H(..), Located, Shake, SpriteIndex(..), W(..), X(..), Y(..), screenShake)
+import GameModel exposing (GameModel(..), SelectionState(..), State, startLevel)
+import Html
+import Json.Decode as JD
+import LevelGrid exposing (DeltaX(..), DeltaY(..), Positioned, XPos(..), XYPos, YPos(..), dist, getLocated, moveX, moveXY, moveY, pixelHeight, pixelWidth, tileSize)
+import Map
+import MouseButton
+import Overlay exposing (Overlay)
+import Ports exposing (Colour(..), CommandRecords, MouseX, MouseXY, MouseY, Sound(..), TextSpec, noCmds, withNoCmd)
+import Random exposing (Seed)
+import Template.Map
+import Template.Maps
+import Template.Units
+import Tile
+import Tiles exposing (Tiles)
+import Unit exposing (Unit)
+import Units exposing (Units)
+
+
+drawTitle : CommandRecords -> CommandRecords
+drawTitle =
+    let
+        halfHeight =
+            case pixelHeight of
+                H h ->
+                    h / 2
+    in
+    Array.push Ports.drawOverlay
+        >> pushText
+            { text = "TBRPG"
+            , size = 70
+            , centered = True
+            , y = halfHeight - 110 |> Y
+            , colour = White
+            }
+
+
+pushText : TextSpec -> CommandRecords -> CommandRecords
+pushText textSpec =
+    Ports.drawText textSpec
+        |> Array.push
+
+
+debugDrawMouseCoords state =
+    pushText
+        { text = String.fromFloat state.mouseXY.x ++ ", " ++ String.fromFloat state.mouseXY.y
+        , size = 32
+        , centered = False
+        , y = Y 32
+        , colour = White
+        }
+
+
+drawSelectrum : State -> CommandRecords -> CommandRecords
+drawSelectrum { shake, mouseXY, selection } =
+    Array.push
+        (SpriteIndex 10
+            |> Ports.drawSprite shake (mouseXYToPosition mouseXY |> getLocated)
+        )
+
+
+drawState : State -> ( State, CommandRecords )
+drawState stateIn =
+    let
+        ( shake, seed ) =
+            Random.step (screenShake stateIn.shake) stateIn.seed
+
+        state =
+            { stateIn | shake = shake, seed = seed }
+
+        cmds =
+            drawTiles state noCmds
+                |> drawTileOverlays state
+                |> drawUnits state
+                |> drawSelectrum state
+                |> debugDrawMouseCoords state
+    in
+    ( state
+    , cmds
+    )
+
+
+drawTiles : State -> CommandRecords -> CommandRecords
+drawTiles { shake, tiles } =
+    LevelGrid.foldXY
+        (\xy oldCmds ->
+            let
+                tile =
+                    Tiles.get tiles xy
+            in
+            Tile.draw shake tile oldCmds
+        )
+
+
+drawUnits : State -> CommandRecords -> CommandRecords
+drawUnits { shake, units } oldCmds =
+    let
+        folder : XYPos -> Unit -> CommandRecords -> CommandRecords
+        folder xy unit cmds =
+            Unit.draw shake (getLocated xy) unit cmds
+    in
+    Units.fold
+        folder
+        oldCmds
+        units
+
+
+moveSpriteIndex : SpriteIndex
+moveSpriteIndex =
+    SpriteIndex 9
+
+
+
+{- TODO add more params indicating things like movement radius, etc -}
+
+
+movementOverlay : Tiles -> XYPos -> Overlay
+movementOverlay tiles centerXY =
+    LevelGrid.foldXY
+        (\xy acc ->
+            if dist centerXY xy < 5 && Tiles.isPassable tiles xy then
+                Overlay.set xy moveSpriteIndex acc
+
+            else
+                acc
+        )
+        Overlay.empty
+
+
+mouseXYToPosition : MouseXY -> Positioned {}
+mouseXYToPosition { x, y } =
+    { xPos = LevelGrid.fractionToPosition x |> XPos
+    , yPos = LevelGrid.fractionToPosition y |> YPos
+    }
+
+
+drawTileOverlays : State -> CommandRecords -> CommandRecords
+drawTileOverlays { shake, tiles, selection } oldCmds =
+    case selection of
+        SelectUnit ->
+            oldCmds
+
+        SelectMove centerXY ->
+            let
+                overlay : Overlay
+                overlay =
+                    movementOverlay tiles centerXY
+            in
+            Overlay.fold (\xy sprite -> Array.push (Ports.drawSprite shake (LevelGrid.getLocated xy) sprite)) oldCmds overlay

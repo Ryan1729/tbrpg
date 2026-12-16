@@ -113,7 +113,7 @@ canvas.addEventListener(
 canvas.addEventListener(
     "pointerup",
     (event) => {
-        app.ports.mouseUp.send(event.button)
+        app.ports.mouseUpPort.send(event.button)
     }
 );
 

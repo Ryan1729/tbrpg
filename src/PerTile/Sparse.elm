@@ -1,4 +1,4 @@
-module PerTile.Sparse exposing (Sparse, empty, fold, fromList, set)
+module PerTile.Sparse exposing (GetError, RemoveError, Sparse, empty, fold, fromList, get, remove, set)
 
 import Dict exposing (Dict)
 import LevelGrid exposing (Positioned, toIndex, toXYPos)
@@ -28,6 +28,24 @@ fromList =
         >> Sparse
 
 
+type GetError
+    = Missing
+    | BadIndex
+
+
+get : Sparse element -> Positioned {} -> Result GetError element
+get sparse xy =
+    case sparse of
+        Sparse s ->
+            case toIndex xy of
+                Nothing ->
+                    Err BadIndex
+
+                Just i ->
+                    Dict.get i s
+                        |> Result.fromMaybe Missing
+
+
 set : Positioned {} -> element -> Sparse element -> Sparse element
 set xy element sparse =
     case toIndex xy of
@@ -45,3 +63,23 @@ fold updater initial sparse =
     case sparse of
         Sparse s ->
             Dict.foldl (\i element acc -> updater (toXYPos i) element acc) initial s
+
+
+type alias RemoveError =
+    GetError
+
+
+remove : Positioned {} -> Sparse element -> Result RemoveError (Sparse element)
+remove xy sparse =
+    case sparse of
+        Sparse s ->
+            case toIndex xy of
+                Nothing ->
+                    Err BadIndex
+
+                Just i ->
+                    if Dict.member i s then
+                        Dict.remove i s |> Sparse |> Ok
+
+                    else
+                        Err Missing

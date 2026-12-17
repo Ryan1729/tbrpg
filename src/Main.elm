@@ -5,15 +5,17 @@ import Browser
 import Browser.Events
 import Draw exposing (drawState, drawTitle, mouseXYToPosition)
 import Game exposing (H(..), Located, Shake, SpriteIndex(..), W(..), X(..), Y(..), screenShake)
-import GameModel exposing (GameModel(..), SelectionState(..), State, startLevel)
+import GameModel exposing (GameModel(..), State, startLevel)
 import Html
 import Json.Decode as JD
 import LevelGrid exposing (DeltaX(..), DeltaY(..), Positioned, XPos(..), XYPos, YPos(..), dist, getLocated, moveX, moveXY, moveY, pixelHeight, pixelWidth, tileSize)
 import Map
 import MouseButton exposing (MouseButton)
+import Movement
 import Overlay exposing (Overlay)
 import Ports exposing (Colour(..), CommandRecords, MouseX, MouseXY, MouseY, Sound(..), TextSpec, noCmds, withNoCmd)
 import Random exposing (Seed)
+import Selection exposing (Selection(..))
 import Template.Map
 import Template.Maps
 import Template.Units
@@ -184,7 +186,26 @@ updateGame input model =
 
                 MouseUp button ->
                     if button == MouseButton.Main then
-                        Running { state | selection = mouseXYToPosition state.mouseXY |> SelectMove } |> withNoCmd
+                        let
+                            mouseAt =
+                                mouseXYToPosition state.mouseXY
+                        in
+                        case state.selection of
+                            SelectUnit ->
+                                case Units.get state.units mouseAt of
+                                    Ok _ ->
+                                        Running { state | selection = SelectMove mouseAt } |> withNoCmd
+
+                                    Err _ ->
+                                        Running state |> withNoCmd
+
+                            SelectMove unitAt ->
+                                case Movement.try state.tiles state.units { from = unitAt, to = mouseAt } of
+                                    Err _ ->
+                                        Running state |> withNoCmd
+
+                                    Ok { tiles, units } ->
+                                        Running { state | tiles = tiles, units = units, selection = Selection.default } |> withNoCmd
 
                     else
                         Running state |> withNoCmd

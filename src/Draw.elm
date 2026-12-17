@@ -4,7 +4,7 @@ import Array exposing (Array)
 import Browser
 import Browser.Events
 import Game exposing (H(..), Located, Shake, SpriteIndex(..), W(..), X(..), Y(..), screenShake)
-import GameModel exposing (GameModel(..), SelectionState(..), State, startLevel)
+import GameModel exposing (GameModel(..), State, startLevel)
 import Html
 import Json.Decode as JD
 import LevelGrid exposing (DeltaX(..), DeltaY(..), Positioned, XPos(..), XYPos, YPos(..), dist, getLocated, moveX, moveXY, moveY, pixelHeight, pixelWidth, tileSize)
@@ -13,6 +13,7 @@ import MouseButton
 import Overlay exposing (Overlay)
 import Ports exposing (Colour(..), CommandRecords, MouseX, MouseXY, MouseY, Sound(..), TextSpec, noCmds, withNoCmd)
 import Random exposing (Seed)
+import Selection exposing (Selection(..))
 import Template.Map
 import Template.Maps
 import Template.Units

@@ -1,4 +1,4 @@
-module GameModel exposing (GameModel(..), SelectionState(..), State, startLevel)
+module GameModel exposing (GameModel(..), State, startLevel)
 
 import Array exposing (Array)
 import Dict exposing (Dict)
@@ -8,6 +8,7 @@ import Map
 import Ports exposing (CommandRecords, MouseX, MouseXY, MouseY, noCmds, withNoCmd)
 import Random exposing (Seed)
 import Randomness
+import Selection exposing (Selection)
 import Template.Map
 import Template.Unit
 import Template.Units
@@ -28,18 +29,13 @@ type GameModel
     | Dead State
 
 
-type SelectionState
-    = SelectUnit
-    | SelectMove XYPos
-
-
 type alias State =
     { seed : Seed
     , tiles : Tiles
     , units : Units
     , shake : Shake
     , mouseXY : MouseXY
-    , selection : SelectionState
+    , selection : Selection
     }
 
 
@@ -87,7 +83,7 @@ startLevel seedIn mapTemplate =
                         , y = Y 0
                         }
                     , mouseXY = { x = 0, y = 0 }
-                    , selection = SelectUnit
+                    , selection = Selection.default
                     }
                 )
                 levelRes

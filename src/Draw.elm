@@ -140,16 +140,37 @@ mouseXYToPosition { x, y } =
     }
 
 
+drawTileOverlaysCenteredAt : XYPos -> State -> CommandRecords -> CommandRecords
+drawTileOverlaysCenteredAt centerXY { shake, tiles } oldCmds =
+    let
+        overlay : Overlay
+        overlay =
+            movementOverlay tiles centerXY
+    in
+    Overlay.fold (\xy sprite -> Array.push (Ports.drawSprite shake (LevelGrid.getLocated xy) sprite)) oldCmds overlay
+
+
 drawTileOverlays : State -> CommandRecords -> CommandRecords
-drawTileOverlays { shake, tiles, selection } oldCmds =
+drawTileOverlays ({ shake, tiles, selection } as state) oldCmds =
     case selection of
         SelectUnit ->
             oldCmds
 
-        SelectMove centerXY ->
-            let
-                overlay : Overlay
-                overlay =
-                    movementOverlay tiles centerXY
-            in
-            Overlay.fold (\xy sprite -> Array.push (Ports.drawSprite shake (LevelGrid.getLocated xy) sprite)) oldCmds overlay
+        SelectUnitMenu { unitAt } ->
+            drawTileOverlaysCenteredAt unitAt state oldCmds
+
+        SelectMove { unitAt } ->
+            drawTileOverlaysCenteredAt unitAt state oldCmds
+
+
+drawMenu : State -> CommandRecords -> CommandRecords
+drawMenu ({ shake, selection } as state) oldCmds =
+    case selection of
+        SelectUnit ->
+            oldCmds
+
+        SelectUnitMenu { unitAt } ->
+            drawTileOverlaysCenteredAt unitAt state oldCmds
+
+        SelectMove { unitAt } ->
+            drawTileOverlaysCenteredAt unitAt state oldCmds

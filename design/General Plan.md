@@ -134,3 +134,6 @@ One move per turn, one action per turn. Make way to quickly input in one go
 
 D&D Attack of oppourtunity for archers, maybe?
 
+-----
+
+Only get terrain damage (effectrs ion general? Non-movement ones?) only when stoppping there

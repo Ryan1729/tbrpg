@@ -5,7 +5,8 @@ import LevelGrid exposing (XYPos)
 
 type Selection
     = SelectUnit
-    | SelectMove XYPos
+    | SelectUnitMenu { unitAt : XYPos }
+    | SelectMove { unitAt : XYPos }
 
 
 default : Selection

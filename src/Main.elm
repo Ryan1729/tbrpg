@@ -18,6 +18,7 @@ import Random exposing (Seed)
 import Selection exposing (Selection(..))
 import Template.Map
 import Template.Maps
+import Template.Menus exposing (MenuAction, MenuEntry)
 import Template.Units
 import Tile
 import Tiles exposing (Tiles)
@@ -159,6 +160,23 @@ withCmdsMap mapper ( a, cmds ) =
     ( mapper a, cmds )
 
 
+type MenuSelection
+    = Cancel
+    | MenuEntry MenuEntry
+
+
+mouseXYToUnitMenuSelection : MouseXY -> MenuSelection
+mouseXYToUnitMenuSelection mouseXY =
+    -- TODO do hit-testing with menu rectangles
+    Cancel
+
+
+applyMenuAction : MenuAction -> State -> State
+applyMenuAction action state =
+    -- TODO handle action
+    state
+
+
 updateGame : Input -> GameModel -> ( GameModel, Ports.CommandRecords )
 updateGame input model =
     case model of
@@ -186,21 +204,31 @@ updateGame input model =
 
                 MouseUp button ->
                     if button == MouseButton.Main then
-                        let
-                            mouseAt =
-                                mouseXYToPosition state.mouseXY
-                        in
                         case state.selection of
                             SelectUnit ->
-                                case Units.get state.units mouseAt of
+                                let
+                                    mouseAt =
+                                        mouseXYToPosition state.mouseXY
+                                in
+                                case mouseAt |> Units.get state.units of
                                     Ok _ ->
-                                        Running { state | selection = SelectMove mouseAt } |> withNoCmd
+                                        Running { state | selection = SelectMove { unitAt = mouseAt } } |> withNoCmd
 
                                     Err _ ->
                                         Running state |> withNoCmd
 
-                            SelectMove unitAt ->
-                                case Movement.try state.tiles state.units { from = unitAt, to = mouseAt } of
+                            SelectUnitMenu unitAt ->
+                                case mouseXYToUnitMenuSelection state.mouseXY of
+                                    Cancel ->
+                                        Running { state | selection = SelectUnit } |> withNoCmd
+
+                                    MenuEntry entry ->
+                                        applyMenuAction entry.action state
+                                            |> Running
+                                            |> withNoCmd
+
+                            SelectMove { unitAt } ->
+                                case Movement.try state.tiles state.units { from = unitAt, to = mouseXYToPosition state.mouseXY } of
                                     Err _ ->
                                         Running state |> withNoCmd
 

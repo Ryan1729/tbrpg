@@ -137,3 +137,20 @@ D&D Attack of oppourtunity for archers, maybe?
 -----
 
 Only get terrain damage (effectrs ion general? Non-movement ones?) only when stoppping there
+
+
+----
+
+When you pick your starting class you will have restrictions on the other classes in the party.
+E.G. starting warrior can only have one more mage in the party
+
+But we will have a complete random mode, with better rewards, in metaprogression currency. Maybe double XP
+
+-----
+
+Other meta-progression things:
+* You can get things like items that are useless for your current run
+
+Every item is already available, but you can do quests to get them.
+
+Some available with metaprogression currency

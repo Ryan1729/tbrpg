@@ -15,4 +15,6 @@
 * Add ability to cast spells targetting the terrain
 * Add effects system to spells to allow changing the terrain
 
+## Bugs
 
+* Mouse position is changed based on scroll. It shouldn't be affected by that

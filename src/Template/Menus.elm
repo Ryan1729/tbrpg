@@ -16,6 +16,6 @@ type alias MenuEntry =
 
 unitMenuEntries : List MenuEntry
 unitMenuEntries =
-    -- TODO set proper action here
+    -- FIXME set proper action here
     [ { label = "Move", action = SetSelection <| Selection.default }
     ]

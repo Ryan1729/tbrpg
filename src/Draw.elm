@@ -17,7 +17,7 @@ import Selection exposing (Selection(..))
 import Template.Map
 import Template.Maps
 import Template.Units
-import Tile
+import Tile exposing (Tile)
 import Tiles exposing (Tiles)
 import Unit exposing (Unit)
 import Units exposing (Units)
@@ -47,7 +47,8 @@ pushText textSpec =
         |> Array.push
 
 
-debugDrawMouseCoords state =
+debugDrawInfo : State -> CommandRecords -> CommandRecords
+debugDrawInfo state =
     pushText
         { text = String.fromFloat state.mouseXY.x ++ ", " ++ String.fromFloat state.mouseXY.y
         , size = 32
@@ -55,12 +56,28 @@ debugDrawMouseCoords state =
         , y = Y 32
         , colour = White
         }
+        >> pushText
+            { text =
+                case state.selection of
+                    SelectUnit ->
+                        "SelectUnit"
+
+                    SelectUnitMenu _ ->
+                        "SelectUnitMenu"
+
+                    SelectMove _ ->
+                        "SelectMove"
+            , size = 32
+            , centered = False
+            , y = Y 64
+            , colour = White
+            }
 
 
 drawSelectrum : State -> CommandRecords -> CommandRecords
 drawSelectrum { shake, mouseXY, selection } =
     Array.push
-        (SpriteIndex 10
+        (SpriteIndex 74
             |> Ports.drawSprite shake (mouseXYToPosition mouseXY |> getLocated)
         )
 
@@ -79,11 +96,38 @@ drawState stateIn =
                 |> drawTileOverlays state
                 |> drawUnits state
                 |> drawSelectrum state
-                |> debugDrawMouseCoords state
+                |> drawMenu state
+                |> debugDrawInfo state
     in
     ( state
     , cmds
     )
+
+
+tileSprite : Tile.Kind -> SpriteIndex
+tileSprite kind =
+    case kind of
+        Tile.Floor ->
+            SpriteIndex 32
+
+        Tile.Wall ->
+            SpriteIndex 33
+
+        Tile.Exit ->
+            SpriteIndex 43
+
+
+drawTile : Shake -> Tile -> Ports.CommandRecords -> Ports.CommandRecords
+drawTile shake tile commandsIn =
+    let
+        located =
+            getLocated tile
+    in
+    Array.push
+        (tileSprite tile.kind
+            |> Ports.drawSprite shake located
+        )
+        commandsIn
 
 
 drawTiles : State -> CommandRecords -> CommandRecords
@@ -94,8 +138,24 @@ drawTiles { shake, tiles } =
                 tile =
                     Tiles.get tiles xy
             in
-            Tile.draw shake tile oldCmds
+            drawTile shake tile oldCmds
         )
+
+
+drawUnit : Shake -> Located ignored -> Unit -> Ports.CommandRecords -> Ports.CommandRecords
+drawUnit shake located unit commandsIn =
+    Array.push
+        (unitSprite unit.kind
+            |> Ports.drawSprite shake located
+        )
+        commandsIn
+
+
+unitSprite : Unit.Kind -> SpriteIndex
+unitSprite kind =
+    case kind of
+        Unit.Hat ->
+            SpriteIndex 0
 
 
 drawUnits : State -> CommandRecords -> CommandRecords
@@ -103,7 +163,7 @@ drawUnits { shake, units } oldCmds =
     let
         folder : XYPos -> Unit -> CommandRecords -> CommandRecords
         folder xy unit cmds =
-            Unit.draw shake (getLocated xy) unit cmds
+            drawUnit shake (getLocated xy) unit cmds
     in
     Units.fold
         folder
@@ -113,7 +173,7 @@ drawUnits { shake, units } oldCmds =
 
 moveSpriteIndex : SpriteIndex
 moveSpriteIndex =
-    SpriteIndex 9
+    SpriteIndex 65
 
 
 
@@ -163,6 +223,17 @@ drawTileOverlays ({ shake, tiles, selection } as state) oldCmds =
             drawTileOverlaysCenteredAt unitAt state oldCmds
 
 
+drawUnitMenu : XYPos -> State -> CommandRecords -> CommandRecords
+drawUnitMenu unitAt ({ shake } as state) oldCmds =
+    -- FIXME draw nine slice with text labels based upon how many menu entires there are
+    -- once we have confirmed this gets drawn
+    Array.push
+        (SpriteIndex 1
+            |> Ports.drawSprite shake (unitAt |> getLocated)
+        )
+        oldCmds
+
+
 drawMenu : State -> CommandRecords -> CommandRecords
 drawMenu ({ shake, selection } as state) oldCmds =
     case selection of
@@ -170,7 +241,7 @@ drawMenu ({ shake, selection } as state) oldCmds =
             oldCmds
 
         SelectUnitMenu { unitAt } ->
-            drawTileOverlaysCenteredAt unitAt state oldCmds
+            drawUnitMenu unitAt state oldCmds
 
         SelectMove { unitAt } ->
             drawTileOverlaysCenteredAt unitAt state oldCmds

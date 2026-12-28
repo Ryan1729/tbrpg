@@ -21,22 +21,6 @@ type alias Unit =
     }
 
 
-draw : Shake -> Located ignored -> Unit -> Ports.CommandRecords -> Ports.CommandRecords
-draw shake located unit commandsIn =
-    Array.push
-        (sprite unit.kind
-            |> Ports.drawSprite shake located
-        )
-        commandsIn
-
-
-sprite : Kind -> SpriteIndex
-sprite kind =
-    case kind of
-        Hat ->
-            SpriteIndex 0
-
-
 
 -- TODO Probably add more arguments later
 

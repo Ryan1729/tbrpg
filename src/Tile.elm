@@ -18,32 +18,6 @@ type alias Tile =
         }
 
 
-draw : Shake -> Tile -> Ports.CommandRecords -> Ports.CommandRecords
-draw shake tile commandsIn =
-    let
-        located =
-            getLocated tile
-    in
-    Array.push
-        (sprite tile.kind
-            |> Ports.drawSprite shake located
-        )
-        commandsIn
-
-
-sprite : Kind -> SpriteIndex
-sprite kind =
-    case kind of
-        Floor ->
-            SpriteIndex 2
-
-        Wall ->
-            SpriteIndex 3
-
-        Exit ->
-            SpriteIndex 11
-
-
 floor : Positioned a -> Tile
 floor =
     withKind Floor

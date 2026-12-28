@@ -212,7 +212,7 @@ updateGame input model =
                                 in
                                 case mouseAt |> Units.get state.units of
                                     Ok _ ->
-                                        Running { state | selection = SelectMove { unitAt = mouseAt } } |> withNoCmd
+                                        Running { state | selection = SelectUnitMenu { unitAt = mouseAt } } |> withNoCmd
 
                                     Err _ ->
                                         Running state |> withNoCmd

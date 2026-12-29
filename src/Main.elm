@@ -3,6 +3,7 @@ module Main exposing (..)
 import Array exposing (Array)
 import Browser
 import Browser.Events
+import CommandRecord exposing (Colour(..), CommandRecords, MouseX, MouseXY, MouseY, Sound(..), TextSpec, noCmds, withNoCmd)
 import Draw exposing (drawState, drawTitle, mouseXYToPosition)
 import Game exposing (H(..), Located, Shake, SpriteIndex(..), W(..), X(..), Y(..), screenShake)
 import GameModel exposing (GameModel(..), State, startLevel)
@@ -13,7 +14,7 @@ import Map
 import MouseButton exposing (MouseButton)
 import Movement
 import Overlay exposing (Overlay)
-import Ports exposing (Colour(..), CommandRecords, MouseX, MouseXY, MouseY, Sound(..), TextSpec, noCmds, withNoCmd)
+import Ports
 import Random exposing (Seed)
 import Selection exposing (Selection(..))
 import Template.Map
@@ -78,7 +79,7 @@ init flags =
                     ++ JD.errorToString error
                     |> Error
             }
-    , Ports.setCanvasDimensions ( pixelWidth, pixelHeight )
+    , CommandRecord.setCanvasDimensions ( pixelWidth, pixelHeight )
         |> Array.repeat 1
         |> Ports.perform
     )
@@ -127,7 +128,7 @@ draw model =
 
         Error _ ->
             ( model
-            , Array.push Ports.drawOverlay Array.empty
+            , Array.push CommandRecord.drawOverlay Array.empty
             )
 
 
@@ -177,7 +178,7 @@ applyMenuAction action state =
     state
 
 
-updateGame : Input -> GameModel -> ( GameModel, Ports.CommandRecords )
+updateGame : Input -> GameModel -> ( GameModel, CommandRecord.CommandRecords )
 updateGame input model =
     case model of
         Title _ seed ->

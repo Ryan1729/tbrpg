@@ -3,6 +3,7 @@ module Draw exposing (drawState, drawTitle, mouseXYToPosition)
 import Array exposing (Array)
 import Browser
 import Browser.Events
+import CommandRecord exposing (Colour(..), CommandRecords, MouseX, MouseXY, MouseY, Sound(..), TextSpec, noCmds, withNoCmd)
 import Game exposing (H(..), Located, Shake, SpriteIndex(..), W(..), X(..), Y(..), screenShake)
 import GameModel exposing (GameModel(..), State, startLevel)
 import Html
@@ -11,7 +12,6 @@ import LevelGrid exposing (DeltaX(..), DeltaY(..), Positioned, XPos(..), XYPos, 
 import Map
 import MouseButton
 import Overlay exposing (Overlay)
-import Ports exposing (Colour(..), CommandRecords, MouseX, MouseXY, MouseY, Sound(..), TextSpec, noCmds, withNoCmd)
 import Random exposing (Seed)
 import Selection exposing (Selection(..))
 import Template.Map
@@ -31,7 +31,7 @@ drawTitle =
                 H h ->
                     h / 2
     in
-    Array.push Ports.drawOverlay
+    Array.push CommandRecord.drawOverlay
         >> pushText
             { text = "TBRPG"
             , size = 70
@@ -43,7 +43,7 @@ drawTitle =
 
 pushText : TextSpec -> CommandRecords -> CommandRecords
 pushText textSpec =
-    Ports.drawText textSpec
+    CommandRecord.drawText textSpec
         |> Array.push
 
 
@@ -78,7 +78,7 @@ drawSelectrum : State -> CommandRecords -> CommandRecords
 drawSelectrum { shake, mouseXY, selection } =
     Array.push
         (SpriteIndex 74
-            |> Ports.drawSprite shake (mouseXYToPosition mouseXY |> getLocated)
+            |> CommandRecord.drawSprite shake (mouseXYToPosition mouseXY |> getLocated)
         )
 
 
@@ -117,7 +117,7 @@ tileSprite kind =
             SpriteIndex 43
 
 
-drawTile : Shake -> Tile -> Ports.CommandRecords -> Ports.CommandRecords
+drawTile : Shake -> Tile -> CommandRecord.CommandRecords -> CommandRecord.CommandRecords
 drawTile shake tile commandsIn =
     let
         located =
@@ -125,7 +125,7 @@ drawTile shake tile commandsIn =
     in
     Array.push
         (tileSprite tile.kind
-            |> Ports.drawSprite shake located
+            |> CommandRecord.drawSprite shake located
         )
         commandsIn
 
@@ -142,11 +142,11 @@ drawTiles { shake, tiles } =
         )
 
 
-drawUnit : Shake -> Located ignored -> Unit -> Ports.CommandRecords -> Ports.CommandRecords
+drawUnit : Shake -> Located ignored -> Unit -> CommandRecord.CommandRecords -> CommandRecord.CommandRecords
 drawUnit shake located unit commandsIn =
     Array.push
         (unitSprite unit.kind
-            |> Ports.drawSprite shake located
+            |> CommandRecord.drawSprite shake located
         )
         commandsIn
 
@@ -207,7 +207,7 @@ drawTileOverlaysCenteredAt centerXY { shake, tiles } oldCmds =
         overlay =
             movementOverlay tiles centerXY
     in
-    Overlay.fold (\xy sprite -> Array.push (Ports.drawSprite shake (LevelGrid.getLocated xy) sprite)) oldCmds overlay
+    Overlay.fold (\xy sprite -> Array.push (CommandRecord.drawSprite shake (LevelGrid.getLocated xy) sprite)) oldCmds overlay
 
 
 drawTileOverlays : State -> CommandRecords -> CommandRecords
@@ -225,11 +225,11 @@ drawTileOverlays ({ shake, tiles, selection } as state) oldCmds =
 
 drawUnitMenu : XYPos -> State -> CommandRecords -> CommandRecords
 drawUnitMenu unitAt ({ shake } as state) oldCmds =
-    -- FIXME draw nine slice with text labels based upon how many menu entires there are
+    -- FIXME draw nine slice with text labels based upon how many menu entries there are
     -- once we have confirmed this gets drawn
     Array.push
         (SpriteIndex 1
-            |> Ports.drawSprite shake (unitAt |> getLocated)
+            |> CommandRecord.drawSprite shake (unitAt |> getLocated)
         )
         oldCmds
 

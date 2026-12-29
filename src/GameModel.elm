@@ -1,11 +1,11 @@
 module GameModel exposing (GameModel(..), State, startLevel)
 
 import Array exposing (Array)
+import CommandRecord exposing (CommandRecords, MouseX, MouseXY, MouseY, noCmds, withNoCmd)
 import Dict exposing (Dict)
 import Game exposing (Shake, SpriteIndex(..), X(..), Y(..))
 import LevelGrid exposing (Positioned, XPos(..), XYPos, YPos(..), plainPositioned)
 import Map
-import Ports exposing (CommandRecords, MouseX, MouseXY, MouseY, noCmds, withNoCmd)
 import Random exposing (Seed)
 import Randomness
 import Selection exposing (Selection)

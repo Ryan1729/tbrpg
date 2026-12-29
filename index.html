@@ -38,27 +38,18 @@ sounds = {
 };
 
 const actions = {
-    // tileSize is the rendered size, affectred by scaling
-    "drawSprite": ({alpha, sprite, x, y, tileSize}) => {
+    "drawSprite": ({sprite, sourceX, sourceY, sourceW, sourceH, destinationX, destinationY, destinationW, destinationH, alpha}) => {
         ctx.globalAlpha = alpha;
-
-        const spritesheetWidthInTiles = 32;
-        const spriteTileWidth = 16;
-        const spriteTileHeight = spriteTileWidth;
-
-        const spriteTileX = sprite % spritesheetWidthInTiles;
-        const spriteTileY = Math.floor(sprite / spritesheetWidthInTiles);
-        
         ctx.drawImage(
             spritesheet,
-            spriteTileX*spriteTileWidth,
-            spriteTileY*spriteTileHeight,
-            spriteTileWidth,
-            spriteTileHeight,
-            x,
-            y,
-            tileSize,
-            tileSize
+            sourceX,
+            sourceY,
+            sourceW,
+            sourceH,
+            destinationX,
+            destinationY,
+            destinationW,
+            destinationH,
         );
         ctx.globalAlpha = 1;
     },

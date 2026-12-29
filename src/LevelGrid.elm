@@ -16,12 +16,44 @@ tileCount =
     tilesPerSide * tilesPerSide
 
 
+zeroPixelX =
+    X 0
+
+
+zeroPixelY =
+    Y 0
+
+
 pixelWidth =
     W (tileSize * tilesPerSide)
 
 
 pixelHeight =
     H (tileSize * tilesPerSide)
+
+
+halfPixelWidth =
+    case pixelWidth of
+        W w ->
+            W (w / 2)
+
+
+halfPixelHeight =
+    case pixelHeight of
+        H h ->
+            H (h / 2)
+
+
+halfPixelX =
+    case ( zeroPixelX, halfPixelWidth ) of
+        ( X x, W w ) ->
+            X (x + w)
+
+
+halfPixelY =
+    case ( zeroPixelY, halfPixelHeight ) of
+        ( Y y, H h ) ->
+            Y (y + h)
 
 
 
@@ -42,8 +74,24 @@ fractionToPosition fraction =
     (fraction * tilesPerSide) |> Basics.floor
 
 
+
+{- Expects a number in [0, tilesPerSide) -}
+
+
+positionToFraction : Position -> Float
+positionToFraction position =
+    Basics.toFloat position / tilesPerSide
+
+
 type XPos
     = XPos Position
+
+
+onLeftSide : XPos -> Bool
+onLeftSide xPos =
+    case xPos of
+        XPos x ->
+            positionToFraction x < 0.5
 
 
 moveX dx xx =
@@ -62,6 +110,10 @@ moveX dx xx =
 
 type YPos
     = YPos Position
+
+
+zeroY =
+    YPos 0
 
 
 moveY dy yy =
@@ -207,7 +259,7 @@ getLocated : Positioned ignored -> Located {}
 getLocated { xPos, yPos } =
     case ( xPos, yPos ) of
         ( XPos xP, YPos yP ) ->
-            { x = toFloat xP |> X, y = toFloat yP |> Y }
+            { x = toFloat xP * tileSize |> X, y = toFloat yP * tileSize |> Y }
 
 
 xyGen : Generator (Positioned {})

@@ -4,7 +4,7 @@ import Array exposing (Array)
 import Browser
 import Browser.Events
 import CommandRecord exposing (Colour(..), CommandRecords, MouseX, MouseXY, MouseY, Sound(..), TextSpec, noCmds, withNoCmd)
-import Draw exposing (drawState, drawTitle, mouseXYToPosition)
+import Draw exposing (mouseXYToPosition)
 import Game exposing (H(..), Located, Shake, SpriteIndex(..), W(..), X(..), Y(..), screenShake)
 import GameModel exposing (GameModel(..), State, startLevel)
 import Html
@@ -107,23 +107,23 @@ draw model =
     case game of
         Title Nothing _ ->
             ( model
-            , drawTitle Array.empty
+            , Draw.title Array.empty
             )
 
         Title (Just state) seed ->
             let
                 ( newState, cmds ) =
-                    drawState state
+                    Draw.state state
             in
-            ( newState, drawTitle cmds )
+            ( newState, Draw.title cmds )
                 |> withCmdsMap (\s -> Title (Just s) seed |> gameToModel)
 
         Running state ->
-            drawState state
+            Draw.state state
                 |> withCmdsMap (Running >> gameToModel)
 
         Dead state ->
-            drawState state
+            Draw.state state
                 |> withCmdsMap (Dead >> gameToModel)
 
         Error _ ->

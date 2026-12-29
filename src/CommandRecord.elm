@@ -1,7 +1,7 @@
-module CommandRecord exposing (Colour(..), CommandRecord, CommandRecords, MouseEnum, MouseX, MouseXY, MouseY, Sound(..), TextSpec, drawOverlay, drawSprite, drawSpriteAlpha, drawText, noCmds, playSound, setCanvasDimensions, toJE, withNoCmd)
+module CommandRecord exposing (Colour(..), CommandRecord, CommandRecords, MouseEnum, MouseX, MouseXY, MouseY, Sound(..), TextSpec, drawOverlay, drawSprite, drawSpriteAlpha, drawSpriteCustom, drawSpriteSized, drawText, noCmds, playSound, setCanvasDimensions, toJE, withNoCmd)
 
 import Array exposing (Array)
-import Game exposing (H(..), Located, Outcome(..), Shake, SpriteIndex(..), W(..), X(..), Y(..))
+import Game exposing (H(..), Located, Outcome(..), Shake, Sized, SpriteIndex(..), W(..), X(..), Y(..))
 import Json.Decode as JD
 import Json.Encode as JE
 import LevelGrid
@@ -63,16 +63,6 @@ drawSprite =
 drawSpriteAlpha : Float -> Shake -> Located a -> SpriteIndex -> CommandRecord
 drawSpriteAlpha alpha shake { x, y } spriteIndex =
     let
-        destinationX =
-            case ( x, shake.x ) of
-                ( X bareX, X sX ) ->
-                    JE.float (bareX * LevelGrid.tileSize + sX)
-
-        destinationY =
-            case ( y, shake.y ) of
-                ( Y bareY, Y sY ) ->
-                    JE.float (bareY * LevelGrid.tileSize + sY)
-
         spritesheetWidthInTiles =
             32
 
@@ -98,20 +88,95 @@ drawSpriteAlpha alpha shake { x, y } spriteIndex =
 
         sourceY =
             spriteTileY * spriteTileHeight
+
+        destinationW =
+            W LevelGrid.tileSize
+
+        destinationH =
+            H LevelGrid.tileSize
+
+        destinationX =
+            case ( x, destinationW ) of
+                ( X bareX, W w ) ->
+                    X (bareX * w)
+
+        destinationY =
+            case ( y, destinationH ) of
+                ( Y bareY, H h ) ->
+                    Y (bareY * h)
+    in
+    drawSpriteCustom
+        alpha
+        shake
+        { x = x, y = y, w = W LevelGrid.tileSize, h = H LevelGrid.tileSize }
+        { spriteX = sourceX, spriteY = sourceY, spriteW = spriteTileWidth, spriteH = spriteTileHeight }
+
+
+type alias SpriteX =
+    Int
+
+
+type alias SpriteY =
+    Int
+
+
+type alias SpriteW =
+    Int
+
+
+type alias SpriteH =
+    Int
+
+
+type alias SpriteRect =
+    { spriteX : SpriteX
+    , spriteY : SpriteY
+    , spriteW : SpriteW
+    , spriteH : SpriteH
+    }
+
+
+drawSpriteSized : Shake -> Sized ignored -> SpriteRect -> CommandRecord
+drawSpriteSized =
+    drawSpriteCustom 1.0
+
+
+drawSpriteCustom : Float -> Shake -> Sized ignored -> SpriteRect -> CommandRecord
+drawSpriteCustom alpha shake { x, y, w, h } { spriteX, spriteY, spriteW, spriteH } =
+    let
+        destinationX =
+            case ( x, shake.x ) of
+                ( X bareX, X sX ) ->
+                    JE.float (bareX + sX)
+
+        destinationY =
+            case ( y, shake.y ) of
+                ( Y bareY, Y sY ) ->
+                    JE.float (bareY + sY)
+
+        destinationW =
+            case w of
+                W width ->
+                    JE.float width
+
+        destinationH =
+            case h of
+                H height ->
+                    JE.float height
     in
     JE.object
         [ ( "kind", JE.string "drawSprite" )
         , ( "alpha"
           , JE.float alpha
           )
-        , ( "sourceX", JE.int sourceX )
-        , ( "sourceY", JE.int sourceY )
-        , ( "sourceW", JE.int spriteTileWidth )
-        , ( "sourceH", JE.int spriteTileHeight )
+        , ( "sourceX", JE.int spriteX )
+        , ( "sourceY", JE.int spriteY )
+        , ( "sourceW", JE.int spriteW )
+        , ( "sourceH", JE.int spriteH )
         , ( "destinationX", destinationX )
         , ( "destinationY", destinationY )
-        , ( "destinationW", JE.int LevelGrid.tileSize )
-        , ( "destinationH", JE.int LevelGrid.tileSize )
+        , ( "destinationW", destinationW )
+        , ( "destinationH", destinationH )
         ]
         |> CommandRecord
 

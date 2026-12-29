@@ -36,6 +36,14 @@ type H
     = H Float
 
 
+
+-- so far, everything with a size also has a location, all the time.
+
+
+type alias Sized a =
+    { a | x : X, y : Y, w : W, h : H }
+
+
 type alias Shake =
     { amount : Int
     , x : X

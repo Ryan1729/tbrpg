@@ -1,10 +1,10 @@
-module Draw exposing (drawState, drawTitle, mouseXYToPosition)
+module Draw exposing (mouseXYToPosition, state, title)
 
 import Array exposing (Array)
 import Browser
 import Browser.Events
 import CommandRecord exposing (Colour(..), CommandRecords, MouseX, MouseXY, MouseY, Sound(..), TextSpec, noCmds, withNoCmd)
-import Game exposing (H(..), Located, Shake, SpriteIndex(..), W(..), X(..), Y(..), screenShake)
+import Game exposing (H(..), Located, Shake, Sized, SpriteIndex(..), W(..), X(..), Y(..), screenShake)
 import GameModel exposing (GameModel(..), State, startLevel)
 import Html
 import Json.Decode as JD
@@ -23,8 +23,8 @@ import Unit exposing (Unit)
 import Units exposing (Units)
 
 
-drawTitle : CommandRecords -> CommandRecords
-drawTitle =
+title : CommandRecords -> CommandRecords
+title =
     let
         halfHeight =
             case pixelHeight of
@@ -48,9 +48,9 @@ pushText textSpec =
 
 
 debugDrawInfo : State -> CommandRecords -> CommandRecords
-debugDrawInfo state =
+debugDrawInfo { mouseXY, selection } =
     pushText
-        { text = String.fromFloat state.mouseXY.x ++ ", " ++ String.fromFloat state.mouseXY.y
+        { text = String.fromFloat mouseXY.x ++ ", " ++ String.fromFloat mouseXY.y
         , size = 32
         , centered = False
         , y = Y 32
@@ -58,7 +58,7 @@ debugDrawInfo state =
         }
         >> pushText
             { text =
-                case state.selection of
+                case selection of
                     SelectUnit ->
                         "SelectUnit"
 
@@ -74,32 +74,32 @@ debugDrawInfo state =
             }
 
 
-drawSelectrum : State -> CommandRecords -> CommandRecords
-drawSelectrum { shake, mouseXY, selection } =
+selectrum : State -> CommandRecords -> CommandRecords
+selectrum { shake, mouseXY, selection } =
     Array.push
         (SpriteIndex 74
             |> CommandRecord.drawSprite shake (mouseXYToPosition mouseXY |> getLocated)
         )
 
 
-drawState : State -> ( State, CommandRecords )
-drawState stateIn =
+state : State -> ( State, CommandRecords )
+state stateIn =
     let
         ( shake, seed ) =
             Random.step (screenShake stateIn.shake) stateIn.seed
 
-        state =
+        state_ =
             { stateIn | shake = shake, seed = seed }
 
         cmds =
-            drawTiles state noCmds
-                |> drawTileOverlays state
-                |> drawUnits state
-                |> drawSelectrum state
-                |> drawMenu state
-                |> debugDrawInfo state
+            tiles state_ noCmds
+                |> tileOverlays state_
+                |> units state_
+                |> selectrum state_
+                |> menu state_
+                |> debugDrawInfo state_
     in
-    ( state
+    ( state_
     , cmds
     )
 
@@ -117,35 +117,31 @@ tileSprite kind =
             SpriteIndex 43
 
 
-drawTile : Shake -> Tile -> CommandRecord.CommandRecords -> CommandRecord.CommandRecords
-drawTile shake tile commandsIn =
+tile : Shake -> Tile -> CommandRecord.CommandRecords -> CommandRecord.CommandRecords
+tile shake tile_ commandsIn =
     let
         located =
-            getLocated tile
+            getLocated tile_
     in
     Array.push
-        (tileSprite tile.kind
+        (tileSprite tile_.kind
             |> CommandRecord.drawSprite shake located
         )
         commandsIn
 
 
-drawTiles : State -> CommandRecords -> CommandRecords
-drawTiles { shake, tiles } =
+tiles : State -> CommandRecords -> CommandRecords
+tiles state_ =
     LevelGrid.foldXY
         (\xy oldCmds ->
-            let
-                tile =
-                    Tiles.get tiles xy
-            in
-            drawTile shake tile oldCmds
+            tile state_.shake (Tiles.get state_.tiles xy) oldCmds
         )
 
 
-drawUnit : Shake -> Located ignored -> Unit -> CommandRecord.CommandRecords -> CommandRecord.CommandRecords
-drawUnit shake located unit commandsIn =
+unit : Shake -> Located ignored -> Unit -> CommandRecord.CommandRecords -> CommandRecord.CommandRecords
+unit shake located { kind } commandsIn =
     Array.push
-        (unitSprite unit.kind
+        (unitSprite kind
             |> CommandRecord.drawSprite shake located
         )
         commandsIn
@@ -158,17 +154,17 @@ unitSprite kind =
             SpriteIndex 0
 
 
-drawUnits : State -> CommandRecords -> CommandRecords
-drawUnits { shake, units } oldCmds =
+units : State -> CommandRecords -> CommandRecords
+units state_ oldCmds =
     let
         folder : XYPos -> Unit -> CommandRecords -> CommandRecords
-        folder xy unit cmds =
-            drawUnit shake (getLocated xy) unit cmds
+        folder xy unit_ cmds =
+            unit state_.shake (getLocated xy) unit_ cmds
     in
     Units.fold
         folder
         oldCmds
-        units
+        state_.units
 
 
 moveSpriteIndex : SpriteIndex
@@ -181,10 +177,10 @@ moveSpriteIndex =
 
 
 movementOverlay : Tiles -> XYPos -> Overlay
-movementOverlay tiles centerXY =
+movementOverlay tiles_ centerXY =
     LevelGrid.foldXY
         (\xy acc ->
-            if dist centerXY xy < 5 && Tiles.isPassable tiles xy then
+            if dist centerXY xy < 5 && Tiles.isPassable tiles_ xy then
                 Overlay.set xy moveSpriteIndex acc
 
             else
@@ -200,48 +196,71 @@ mouseXYToPosition { x, y } =
     }
 
 
-drawTileOverlaysCenteredAt : XYPos -> State -> CommandRecords -> CommandRecords
-drawTileOverlaysCenteredAt centerXY { shake, tiles } oldCmds =
+tileOverlaysCenteredAt : XYPos -> State -> CommandRecords -> CommandRecords
+tileOverlaysCenteredAt centerXY state_ oldCmds =
     let
         overlay : Overlay
         overlay =
-            movementOverlay tiles centerXY
+            movementOverlay state_.tiles centerXY
     in
-    Overlay.fold (\xy sprite -> Array.push (CommandRecord.drawSprite shake (LevelGrid.getLocated xy) sprite)) oldCmds overlay
+    Overlay.fold (\xy sprite -> Array.push (CommandRecord.drawSprite state_.shake (LevelGrid.getLocated xy) sprite)) oldCmds overlay
 
 
-drawTileOverlays : State -> CommandRecords -> CommandRecords
-drawTileOverlays ({ shake, tiles, selection } as state) oldCmds =
+tileOverlays : State -> CommandRecords -> CommandRecords
+tileOverlays ({ selection } as state_) oldCmds =
     case selection of
         SelectUnit ->
             oldCmds
 
         SelectUnitMenu { unitAt } ->
-            drawTileOverlaysCenteredAt unitAt state oldCmds
+            tileOverlaysCenteredAt unitAt state_ oldCmds
 
         SelectMove { unitAt } ->
-            drawTileOverlaysCenteredAt unitAt state oldCmds
+            tileOverlaysCenteredAt unitAt state_ oldCmds
 
 
-drawUnitMenu : XYPos -> State -> CommandRecords -> CommandRecords
-drawUnitMenu unitAt ({ shake } as state) oldCmds =
+unitMenu : XYPos -> State -> CommandRecords -> CommandRecords
+unitMenu unitAt ({ shake } as state_) oldCmds =
+    let
+        destinationRect : Sized {}
+        destinationRect =
+            { x =
+                if LevelGrid.onLeftSide unitAt.xPos then
+                    LevelGrid.halfPixelX
+
+                else
+                    LevelGrid.zeroPixelX
+            , y = LevelGrid.zeroPixelY
+            , w = LevelGrid.halfPixelWidth
+            , h = LevelGrid.halfPixelHeight
+            }
+    in
+    nineSlice shake MenuSlice destinationRect oldCmds
+
+
+type SliceKind
+    = MenuSlice
+
+
+nineSlice : Shake -> SliceKind -> Sized ignored -> CommandRecords -> CommandRecords
+nineSlice shake kind { x, y, w, h } oldCmds =
     -- FIXME draw nine slice with text labels based upon how many menu entries there are
     -- once we have confirmed this gets drawn
     Array.push
         (SpriteIndex 1
-            |> CommandRecord.drawSprite shake (unitAt |> getLocated)
+            |> CommandRecord.drawSprite shake { x = x, y = y }
         )
         oldCmds
 
 
-drawMenu : State -> CommandRecords -> CommandRecords
-drawMenu ({ shake, selection } as state) oldCmds =
+menu : State -> CommandRecords -> CommandRecords
+menu ({ shake, selection } as state_) oldCmds =
     case selection of
         SelectUnit ->
             oldCmds
 
         SelectUnitMenu { unitAt } ->
-            drawUnitMenu unitAt state oldCmds
+            unitMenu unitAt state_ oldCmds
 
         SelectMove { unitAt } ->
-            drawTileOverlaysCenteredAt unitAt state oldCmds
+            tileOverlaysCenteredAt unitAt state_ oldCmds

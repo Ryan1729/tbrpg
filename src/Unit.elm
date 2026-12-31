@@ -1,7 +1,8 @@
 module Unit exposing (..)
 
 import Array
-import Game exposing (Located, Shake, SpriteIndex(..))
+import Game exposing (Shake, SpriteIndex(..))
+import Pixel.Pixel exposing (Located)
 import Ports
 
 

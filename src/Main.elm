@@ -5,15 +5,20 @@ import Browser
 import Browser.Events
 import CommandRecord exposing (Colour(..), CommandRecords, MouseX, MouseXY, MouseY, Sound(..), TextSpec, noCmds, withNoCmd)
 import Draw exposing (mouseXYToPosition)
-import Game exposing (H(..), Located, Shake, SpriteIndex(..), W(..), X(..), Y(..), screenShake)
+import Game exposing (Shake, SpriteIndex(..), screenShake)
 import GameModel exposing (GameModel(..), State, startLevel)
 import Html
 import Json.Decode as JD
-import LevelGrid exposing (DeltaX(..), DeltaY(..), Positioned, XPos(..), XYPos, YPos(..), dist, getLocated, moveX, moveXY, moveY, pixelHeight, pixelWidth, tileSize)
+import LevelGrid exposing (DeltaX(..), DeltaY(..), Positioned, XPos(..), XYPos, YPos(..), dist, getLocated, moveX, moveXY, moveY, pixelHeight, pixelWidth)
 import Map
 import MouseButton exposing (MouseButton)
 import Movement
 import Overlay exposing (Overlay)
+import Pixel.H as H exposing (H(..))
+import Pixel.Pixel exposing (Located, Sized)
+import Pixel.W as W exposing (W(..))
+import Pixel.X exposing (X(..))
+import Pixel.Y exposing (Y(..))
 import Ports
 import Random exposing (Seed)
 import Selection exposing (Selection(..))

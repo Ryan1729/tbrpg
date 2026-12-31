@@ -4,14 +4,19 @@ import Array exposing (Array)
 import Browser
 import Browser.Events
 import CommandRecord exposing (Colour(..), CommandRecords, MouseX, MouseXY, MouseY, Sound(..), TextSpec, noCmds, withNoCmd)
-import Game exposing (H(..), Located, Shake, Sized, SpriteIndex(..), W(..), X(..), Y(..), screenShake)
+import Game exposing (Shake, SpriteIndex(..), screenShake)
 import GameModel exposing (GameModel(..), State, startLevel)
 import Html
 import Json.Decode as JD
-import LevelGrid exposing (DeltaX(..), DeltaY(..), Positioned, XPos(..), XYPos, YPos(..), dist, getLocated, moveX, moveXY, moveY, pixelHeight, pixelWidth, tileSize)
+import LevelGrid exposing (DeltaX(..), DeltaY(..), Positioned, XPos(..), XYPos, YPos(..), dist, getLocated, moveX, moveXY, moveY, pixelHeight, pixelWidth)
 import Map
 import MouseButton
 import Overlay exposing (Overlay)
+import Pixel.H as H exposing (H(..))
+import Pixel.Pixel exposing (Located, Sized)
+import Pixel.W as W exposing (W(..))
+import Pixel.X exposing (X(..))
+import Pixel.Y exposing (Y(..))
 import Random exposing (Seed)
 import Selection exposing (Selection(..))
 import Template.Map
@@ -246,11 +251,25 @@ nineSlice : Shake -> SliceKind -> Sized ignored -> CommandRecords -> CommandReco
 nineSlice shake kind { x, y, w, h } oldCmds =
     -- FIXME draw nine slice with text labels based upon how many menu entries there are
     -- once we have confirmed this gets drawn
-    Array.push
-        (SpriteIndex 1
-            |> CommandRecord.drawSprite shake { x = x, y = y }
-        )
-        oldCmds
+    oldCmds
+        -- ~ |> Array.push
+        -- ~ (SpriteIndex 1
+        -- ~ |> CommandRecord.drawSprite shake { x = x, y = y }
+        -- ~ )
+        |> Array.push
+            (CommandRecord.drawSpriteSized
+                shake
+                { x = x
+                , y = y
+                , w = W (2 * LevelGrid.widthScale)
+                , h = H (2 * LevelGrid.heightScale)
+                }
+                { spriteX = 0
+                , spriteY = 48
+                , spriteW = 2
+                , spriteH = 2
+                }
+            )
 
 
 menu : State -> CommandRecords -> CommandRecords

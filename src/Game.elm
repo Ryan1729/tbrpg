@@ -1,5 +1,9 @@
 module Game exposing (..)
 
+import Pixel.H exposing (H(..))
+import Pixel.W exposing (W(..))
+import Pixel.X exposing (X(..))
+import Pixel.Y exposing (Y(..))
 import Random exposing (Generator, Seed)
 
 
@@ -14,34 +18,6 @@ type SpriteIndex
 type Outcome
     = Loss
     | Win
-
-
-type X
-    = X Float
-
-
-type Y
-    = Y Float
-
-
-type alias Located a =
-    { a | x : X, y : Y }
-
-
-type W
-    = W Float
-
-
-type H
-    = H Float
-
-
-
--- so far, everything with a size also has a location, all the time.
-
-
-type alias Sized a =
-    { a | x : X, y : Y, w : W, h : H }
 
 
 type alias Shake =

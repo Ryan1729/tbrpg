@@ -1,8 +1,11 @@
 module PerTile.Dense exposing (Dense, fromArray, get, set, toArray)
 
 import Array exposing (Array)
-import Game exposing (Located, Shake, SpriteIndex(..), X(..), Y(..))
+import Game exposing (Shake, SpriteIndex(..))
 import LevelGrid exposing (DeltaX(..), DeltaY(..), Position, Positioned, XPos(..), YPos(..), moveX, moveY, tilesPerSide, toIndex)
+import Pixel.Pixel exposing (Located)
+import Pixel.X exposing (X(..))
+import Pixel.Y exposing (Y(..))
 import Ports
 import Random exposing (Generator, Seed)
 import Randomness exposing (probability, shuffle)

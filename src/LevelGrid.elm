@@ -1,11 +1,39 @@
 module LevelGrid exposing (..)
 
-import Game exposing (H(..), Located, W(..), X(..), Y(..))
+import Pixel.H as H exposing (H(..))
+import Pixel.Pixel exposing (Located)
+import Pixel.W as W exposing (W(..))
+import Pixel.X as X exposing (X(..))
+import Pixel.Y as Y exposing (Y(..))
 import Random exposing (Generator, Seed)
 
 
-tileSize =
-    64
+widthScale =
+    4
+
+
+heightScale =
+    widthScale
+
+
+spritesheetWidthInTiles =
+    32
+
+
+spriteTileWidth =
+    16
+
+
+spriteTileHeight =
+    spriteTileWidth
+
+
+tileWidth =
+    W (spriteTileWidth * widthScale)
+
+
+tileHeight =
+    H (spriteTileHeight * heightScale)
 
 
 tilesPerSide =
@@ -25,11 +53,11 @@ zeroPixelY =
 
 
 pixelWidth =
-    W (tileSize * tilesPerSide)
+    W.times tilesPerSide tileWidth
 
 
 pixelHeight =
-    H (tileSize * tilesPerSide)
+    H.times tilesPerSide tileHeight
 
 
 halfPixelWidth =
@@ -255,11 +283,25 @@ deltaYFrom sourceY targetY =
                 Nothing
 
 
+xPosToX : XPos -> X
+xPosToX xPos =
+    case xPos of
+        XPos xP ->
+            X.translate (W.times (toFloat xP) tileWidth) X.zero
+
+
+yPosToY : YPos -> Y
+yPosToY yPos =
+    case yPos of
+        YPos yP ->
+            Y.translate (H.times (toFloat yP) tileHeight) Y.zero
+
+
 getLocated : Positioned ignored -> Located {}
 getLocated { xPos, yPos } =
-    case ( xPos, yPos ) of
-        ( XPos xP, YPos yP ) ->
-            { x = toFloat xP * tileSize |> X, y = toFloat yP * tileSize |> Y }
+    { x = xPosToX xPos
+    , y = yPosToY yPos
+    }
 
 
 xyGen : Generator (Positioned {})

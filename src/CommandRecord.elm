@@ -1,11 +1,16 @@
 module CommandRecord exposing (Colour(..), CommandRecord, CommandRecords, MouseEnum, MouseX, MouseXY, MouseY, Sound(..), TextSpec, drawOverlay, drawSprite, drawSpriteAlpha, drawSpriteCustom, drawSpriteSized, drawText, noCmds, playSound, setCanvasDimensions, toJE, withNoCmd)
 
 import Array exposing (Array)
-import Game exposing (H(..), Located, Outcome(..), Shake, Sized, SpriteIndex(..), W(..), X(..), Y(..))
+import Game exposing (Outcome(..), Shake, SpriteIndex(..))
 import Json.Decode as JD
 import Json.Encode as JE
 import LevelGrid
 import MouseButton exposing (MouseButton)
+import Pixel.H exposing (H(..))
+import Pixel.Pixel exposing (Located, Sized)
+import Pixel.W exposing (W(..))
+import Pixel.X exposing (X(..))
+import Pixel.Y exposing (Y(..))
 
 
 type CommandRecord
@@ -63,37 +68,28 @@ drawSprite =
 drawSpriteAlpha : Float -> Shake -> Located a -> SpriteIndex -> CommandRecord
 drawSpriteAlpha alpha shake { x, y } spriteIndex =
     let
-        spritesheetWidthInTiles =
-            32
-
-        spriteTileWidth =
-            16
-
-        spriteTileHeight =
-            spriteTileWidth
-
         sprite =
             case spriteIndex of
                 SpriteIndex s ->
                     s
 
         spriteTileX =
-            Basics.remainderBy spritesheetWidthInTiles sprite
+            Basics.remainderBy LevelGrid.spritesheetWidthInTiles sprite
 
         spriteTileY =
-            sprite // spritesheetWidthInTiles
+            sprite // LevelGrid.spritesheetWidthInTiles
 
         sourceX =
-            spriteTileX * spriteTileWidth
+            spriteTileX * LevelGrid.spriteTileWidth
 
         sourceY =
-            spriteTileY * spriteTileHeight
+            spriteTileY * LevelGrid.spriteTileHeight
 
         destinationW =
-            W LevelGrid.tileSize
+            LevelGrid.tileWidth
 
         destinationH =
-            H LevelGrid.tileSize
+            LevelGrid.tileHeight
 
         destinationX =
             case ( x, destinationW ) of
@@ -108,8 +104,8 @@ drawSpriteAlpha alpha shake { x, y } spriteIndex =
     drawSpriteCustom
         alpha
         shake
-        { x = x, y = y, w = W LevelGrid.tileSize, h = H LevelGrid.tileSize }
-        { spriteX = sourceX, spriteY = sourceY, spriteW = spriteTileWidth, spriteH = spriteTileHeight }
+        { x = x, y = y, w = LevelGrid.tileWidth, h = LevelGrid.tileHeight }
+        { spriteX = sourceX, spriteY = sourceY, spriteW = LevelGrid.spriteTileWidth, spriteH = LevelGrid.spriteTileHeight }
 
 
 type alias SpriteX =

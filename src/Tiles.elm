@@ -1,9 +1,12 @@
 module Tiles exposing (NoPassableTile(..), Tiles, get, getAdjacentNeighbors, getAdjacentNeighborsUnshuffled, getAdjacentPassableNeighbors, getNeighbor, isPassable, noPassableTileToString, possiblyDisconnectedTilesGen, set, toArray)
 
 import Array exposing (Array)
-import Game exposing (Located, Shake, SpriteIndex(..), X(..), Y(..))
+import Game exposing (Shake, SpriteIndex(..))
 import LevelGrid exposing (DeltaX(..), DeltaY(..), Positioned, XPos(..), YPos(..), inBounds, moveX, moveY, tileCount, toXYPos)
 import PerTile.Dense exposing (Dense)
+import Pixel.Pixel exposing (Located)
+import Pixel.X exposing (X(..))
+import Pixel.Y exposing (Y(..))
 import Ports
 import Random exposing (Generator, Seed)
 import Randomness exposing (probability, shuffle)

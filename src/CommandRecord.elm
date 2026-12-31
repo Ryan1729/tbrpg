@@ -1,4 +1,4 @@
-module CommandRecord exposing (Colour(..), CommandRecord, CommandRecords, MouseEnum, MouseX, MouseXY, MouseY, Sound(..), TextSpec, drawOverlay, drawSprite, drawSpriteAlpha, drawSpriteCustom, drawSpriteSized, drawText, noCmds, playSound, setCanvasDimensions, toJE, withNoCmd)
+module CommandRecord exposing (Colour(..), CommandRecord, CommandRecords, MouseEnum, MouseX, MouseXY, MouseY, Sound(..), SpriteH, SpriteW, SpriteX, SpriteXY, SpriteY, TextSpec, drawOverlay, drawSprite, drawSpriteAlpha, drawSpriteCustom, drawSpriteSized, drawText, noCmds, playSound, setCanvasDimensions, toJE, withNoCmd)
 
 import Array exposing (Array)
 import Game exposing (Outcome(..), Shake, SpriteIndex(..))
@@ -122,6 +122,12 @@ type alias SpriteW =
 
 type alias SpriteH =
     Int
+
+
+type alias SpriteXY =
+    { spriteX : SpriteX
+    , spriteY : SpriteY
+    }
 
 
 type alias SpriteRect =

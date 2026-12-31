@@ -3,7 +3,7 @@ module Draw exposing (mouseXYToPosition, state, title)
 import Array exposing (Array)
 import Browser
 import Browser.Events
-import CommandRecord exposing (Colour(..), CommandRecords, MouseX, MouseXY, MouseY, Sound(..), TextSpec, noCmds, withNoCmd)
+import CommandRecord exposing (Colour(..), CommandRecords, MouseX, MouseXY, MouseY, Sound(..), SpriteH, SpriteW, SpriteX, SpriteXY, SpriteY, TextSpec, noCmds, withNoCmd)
 import Game exposing (Shake, SpriteIndex(..), screenShake)
 import GameModel exposing (GameModel(..), State, startLevel)
 import Html
@@ -15,8 +15,8 @@ import Overlay exposing (Overlay)
 import Pixel.H as H exposing (H(..))
 import Pixel.Pixel exposing (Located, Sized)
 import Pixel.W as W exposing (W(..))
-import Pixel.X exposing (X(..))
-import Pixel.Y exposing (Y(..))
+import Pixel.X as X exposing (X(..))
+import Pixel.Y as Y exposing (Y(..))
 import Random exposing (Seed)
 import Selection exposing (Selection(..))
 import Template.Map
@@ -247,29 +247,327 @@ type SliceKind
     = MenuSlice
 
 
+type alias Slices =
+    { -- Top left point on the rect that makes up the top left corner of the sprite.
+      topLeft : SpriteXY
+
+    -- Top left point on the rect that makes up the top right corner of the sprite.
+    , topRight : SpriteXY
+
+    -- Top left point on the rect that makes up the bottom left corner of the sprite.
+    , bottomLeft : SpriteXY
+
+    -- Top left point on the rect that makes up the bottom right corner of the sprite.
+    , bottomRight : SpriteXY
+
+    -- Top left point on the rect that makes up the middle of the sprite.
+    , middle : SpriteXY
+
+    -- Top left point on the rect that makes up the top edge of the sprite.
+    , top : SpriteXY
+
+    -- Top left point on the rect that makes up the left edge of the sprite.
+    , left : SpriteXY
+
+    -- Top left point on the rect that makes up the right edge of the sprite.
+    , right : SpriteXY
+
+    -- Top left point on the rect that makes up the bottom edge of the sprite.
+    , bottom : SpriteXY
+    }
+
+
 nineSlice : Shake -> SliceKind -> Sized ignored -> CommandRecords -> CommandRecords
 nineSlice shake kind { x, y, w, h } oldCmds =
     -- FIXME draw nine slice with text labels based upon how many menu entries there are
     -- once we have confirmed this gets drawn
+    let
+        edgeW : SpriteW
+        edgeW =
+            2
+
+        edgeH : SpriteH
+        edgeH =
+            2
+
+        -- ~ // Could also use a pair of opposite corners, though that makes things slightly less clear
+        -- ~ macro_rules! slices_from_corners {
+        -- ~ (
+        -- ~ $topLeft: expr,
+        -- ~ $topRight: expr,
+        -- ~ $bottomLeft: expr,
+        -- ~ $bottomRight: expr,
+        -- ~ ) => ({
+        -- ~ let topLeft: sprite::XY<BaseUI> = $topLeft;
+        -- ~ let topRight: sprite::XY<BaseUI> = $topRight;
+        -- ~ let bottomLeft: sprite::XY<BaseUI> = $bottomLeft;
+        -- ~ let bottomRight: sprite::XY<BaseUI> = $bottomRight;
+        -- ~ let middle: sprite::XY<BaseUI> = sprite::XY::<BaseUI> {
+        -- ~ x: topLeft.x + edge_wh.w,
+        -- ~ y: topLeft.y + edge_wh.h,
+        -- ~ };
+        -- ~ let top: sprite::XY<BaseUI> = sprite::XY::<BaseUI> {
+        -- ~ x: middle.x,
+        -- ~ y: topLeft.y,
+        -- ~ };
+        -- ~ let left: sprite::XY<BaseUI> = sprite::XY::<BaseUI> {
+        -- ~ x: topLeft.x,
+        -- ~ y: middle.y,
+        -- ~ };
+        -- ~ let right: sprite::XY<BaseUI> = sprite::XY::<BaseUI> {
+        -- ~ x: topRight.x,
+        -- ~ y: middle.y,
+        -- ~ };
+        -- ~ let bottom: sprite::XY<BaseUI> = sprite::XY::<BaseUI> {
+        -- ~ x: top.x,
+        -- ~ y: bottomLeft.y,
+        -- ~ };
+        -- ~ Slices {
+        -- ~ topLeft,
+        -- ~ topRight,
+        -- ~ bottomLeft,
+        -- ~ bottomRight,
+        -- ~ middle,
+        -- ~ top,
+        -- ~ left,
+        -- ~ right,
+        -- ~ bottom,
+        -- ~ }
+        -- ~ })
+        -- ~ }
+        -- ~ // TODO? Is it worth caching this spec math across frames?
+        -- ~ let talking_slices = slices_from_corners!(
+        -- ~ sprite::XY::<BaseUI> {
+        -- ~ x: sprite::x::<BaseUI>(0),
+        -- ~ y: sprite::y::<BaseUI>(0) + spec.tile().h,
+        -- ~ },
+        -- ~ sprite::XY::<BaseUI> {
+        -- ~ x: sprite::x::<BaseUI>(0) + edge_wh.w + center_wh.w,
+        -- ~ y: sprite::y::<BaseUI>(0) + spec.tile().h,
+        -- ~ },
+        -- ~ sprite::XY::<BaseUI> {
+        -- ~ x: sprite::x::<BaseUI>(0),
+        -- ~ y: sprite::y::<BaseUI>(0) + spec.tile().h + edge_wh.h + center_wh.h,
+        -- ~ },
+        -- ~ sprite::XY::<BaseUI> {
+        -- ~ x: sprite::x::<BaseUI>(0) + edge_wh.w + center_wh.w,
+        -- ~ y: sprite::y::<BaseUI>(0) + spec.tile().h + edge_wh.h + center_wh.h,
+        -- ~ },
+        -- ~ );
+        slices : Slices
+        slices =
+            case kind of
+                MenuSlice ->
+                    let
+                        topLeft =
+                            { spriteX = 0, spriteY = 48 }
+
+                        topRight =
+                            { spriteX = 0 + LevelGrid.spriteTileWidth - edgeW, spriteY = 48 }
+
+                        bottomLeft =
+                            { spriteX = 0, spriteY = 48 + LevelGrid.spriteTileHeight - edgeH }
+
+                        bottomRight =
+                            { spriteX = 0 + LevelGrid.spriteTileWidth - edgeW, spriteY = 48 + LevelGrid.spriteTileHeight - edgeH }
+
+                        middle =
+                            { spriteX = 0 + edgeW, spriteY = 48 + edgeH }
+
+                        top =
+                            { spriteX = middle.spriteX, spriteY = topLeft.spriteY }
+                    in
+                    { topLeft = topLeft
+                    , topRight = topRight
+                    , bottomLeft = bottomLeft
+                    , bottomRight = bottomRight
+                    , middle = middle
+                    , top = top
+                    , left = { spriteX = topLeft.spriteX, spriteY = middle.spriteY }
+                    , right = { spriteX = topRight.spriteX, spriteY = middle.spriteY }
+                    , bottom = { spriteX = top.spriteX, spriteY = bottomLeft.spriteY }
+                    }
+
+        afterLeftCorner =
+            X.translate (W.fromInt edgeW) x
+
+        beforeRightCorner =
+            X.translate (W.subtract (W.fromInt (edgeW * LevelGrid.widthScale)) w) x
+
+        belowTopCorner =
+            Y.translate (H.fromInt edgeH) y
+
+        aboveBottomCorner =
+            Y.translate (H.subtract (H.fromInt (edgeH * LevelGrid.heightScale)) h) y
+
+        push : SpriteXY -> X -> Y -> SpriteW -> SpriteH -> CommandRecords -> CommandRecords
+        push { spriteX, spriteY } xIn yIn sw sh =
+            Array.push
+                (CommandRecord.drawSpriteSized
+                    shake
+                    { x = xIn
+                    , y = yIn
+                    , w = W.fromInt (sw * LevelGrid.widthScale)
+                    , h = H.fromInt (sh * LevelGrid.heightScale)
+                    }
+                    { spriteX = spriteX
+                    , spriteY = spriteY
+                    , spriteW = sw
+                    , spriteH = sh
+                    }
+                )
+
+        -- ~ stepBy : -> CommandRecords -> CommandRecords
+        -- ~ stepBy cmds =
+    in
+    {-
+       ABBBC
+       DEEEF
+       DEEEF
+       GHHHI
+    -}
     oldCmds
-        -- ~ |> Array.push
-        -- ~ (SpriteIndex 1
-        -- ~ |> CommandRecord.drawSprite shake { x = x, y = y }
-        -- ~ )
-        |> Array.push
-            (CommandRecord.drawSpriteSized
-                shake
-                { x = x
-                , y = y
-                , w = W (2 * LevelGrid.widthScale)
-                , h = H (2 * LevelGrid.heightScale)
-                }
-                { spriteX = 0
-                , spriteY = 48
-                , spriteW = 2
-                , spriteH = 2
-                }
-            )
+        -- Draw E
+        -- ~ |> stepBy (...)
+        -- Draw A
+        |> push slices.topLeft x y edgeW edgeH
+        -- Draw C
+        |> push slices.topRight beforeRightCorner y edgeW edgeH
+        -- Draw G
+        |> push slices.bottomLeft x aboveBottomCorner edgeW edgeH
+        -- Draw I
+        |> push slices.bottomRight beforeRightCorner aboveBottomCorner edgeW edgeH
+
+
+
+-- ~ for fill_y in (belowTopCorner.get()..aboveBottomCorner.get()).step_by(center_wh.h.get() as _).map(unscaled::Y) {
+-- ~ for fill_x in (afterLeftCorner.get()..beforeRightCorner.get()).step_by(center_wh.w.get() as _).map(unscaled::X) {
+-- ~ commands.sspr_overridable(
+-- ~ slices.middle.apply(&commands.ui_spec),
+-- ~ unscaled::Rect {
+-- ~ x: fill_x,
+-- ~ y: fill_y,
+-- ~ // Clamp these values so we don't draw past the edge.
+-- ~ w: core::cmp::min(center_wh.w, beforeRightCorner - fill_x),
+-- ~ h: core::cmp::min(center_wh.h, aboveBottomCorner - fill_y),
+-- ~ },
+-- ~ override_colour
+-- ~ );
+-- ~ }
+-- ~ }
+-- ~ // Draw B and H
+-- ~ for fill_x in (afterLeftCorner.get()..beforeRightCorner.get()).step_by(center_wh.w.get() as _).map(unscaled::X) {
+-- ~ commands.sspr_overridable(
+-- ~ slices.top.apply(&commands.ui_spec),
+-- ~ unscaled::Rect {
+-- ~ x: fill_x,
+-- ~ y,
+-- ~ // Clamp this value so we don't draw past the edge.
+-- ~ w: core::cmp::min(center_wh.w, beforeRightCorner - fill_x),
+-- ~ h: edge_wh.h,
+-- ~ },
+-- ~ override_colour
+-- ~ );
+-- ~ commands.sspr_overridable(
+-- ~ slices.bottom.apply(&commands.ui_spec),
+-- ~ unscaled::Rect {
+-- ~ x: fill_x,
+-- ~ y: aboveBottomCorner,
+-- ~ // Clamp this value so we don't draw past the edge.
+-- ~ w: core::cmp::min(center_wh.w, beforeRightCorner - fill_x),
+-- ~ h: edge_wh.h,
+-- ~ },
+-- ~ override_colour
+-- ~ );
+-- ~ }
+-- ~ // Draw D and F
+-- ~ for fill_y in (belowTopCorner.get()..aboveBottomCorner.get()).step_by(center_wh.h.get() as _).map(unscaled::Y) {
+-- ~ commands.sspr_overridable(
+-- ~ slices.left.apply(&commands.ui_spec),
+-- ~ unscaled::Rect {
+-- ~ x,
+-- ~ y: fill_y,
+-- ~ // Clamp this value so we don't draw past the edge.
+-- ~ w: edge_wh.w,
+-- ~ h: core::cmp::min(center_wh.h, aboveBottomCorner - fill_y),
+-- ~ },
+-- ~ override_colour
+-- ~ );
+-- ~ commands.sspr_overridable(
+-- ~ slices.right.apply(&commands.ui_spec),
+-- ~ unscaled::Rect {
+-- ~ x: beforeRightCorner,
+-- ~ y: fill_y,
+-- ~ // Clamp this value so we don't draw past the edge.
+-- ~ w: edge_wh.w,
+-- ~ h: core::cmp::min(center_wh.h, aboveBottomCorner - fill_y),
+-- ~ },
+-- ~ override_colour
+-- ~ );
+-- ~ }
+-- ~ // Draw A
+-- ~ commands.sspr_overridable(
+-- ~ slices.topLeft.apply(&commands.ui_spec),
+-- ~ unscaled::Rect {
+-- ~ x,
+-- ~ y,
+-- ~ w: edge_wh.w,
+-- ~ h: edge_wh.h,
+-- ~ },
+-- ~ override_colour
+-- ~ );
+-- ~ // Draw C
+-- ~ commands.sspr_overridable(
+-- ~ slices.topRight.apply(&commands.ui_spec),
+-- ~ unscaled::Rect {
+-- ~ x: beforeRightCorner,
+-- ~ y,
+-- ~ w: edge_wh.w,
+-- ~ h: edge_wh.h,
+-- ~ },
+-- ~ override_colour
+-- ~ );
+-- ~ // Draw G
+-- ~ commands.sspr_overridable(
+-- ~ slices.bottomLeft.apply(&commands.ui_spec),
+-- ~ unscaled::Rect {
+-- ~ x,
+-- ~ y: aboveBottomCorner,
+-- ~ w: edge_wh.w,
+-- ~ h: edge_wh.h,
+-- ~ },
+-- ~ override_colour
+-- ~ );
+-- ~ // Draw I
+-- ~ commands.sspr_overridable(
+-- ~ slices.bottomRight.apply(&commands.ui_spec),
+-- ~ unscaled::Rect {
+-- ~ x: beforeRightCorner,
+-- ~ y: aboveBottomCorner,
+-- ~ w: edge_wh.w,
+-- ~ h: edge_wh.h,
+-- ~ },
+-- ~ override_colour
+-- ~ );
+-- ~ oldCmds
+-- ~ |> Array.push
+-- ~ (SpriteIndex 1
+-- ~ |> CommandRecord.drawSprite shake { x = x, y = y }
+-- ~ )
+-- ~ |> Array.push
+-- ~ (CommandRecord.drawSpriteSized
+-- ~ shake
+-- ~ { x = x
+-- ~ , y = y
+-- ~ , w = W (2 * LevelGrid.widthScale)
+-- ~ , h = H (2 * LevelGrid.heightScale)
+-- ~ }
+-- ~ { spriteX = 0
+-- ~ , spriteY = 48
+-- ~ , spriteW = 2
+-- ~ , spriteH = 2
+-- ~ }
+-- ~ )
 
 
 menu : State -> CommandRecords -> CommandRecords

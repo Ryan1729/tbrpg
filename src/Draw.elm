@@ -240,6 +240,7 @@ unitMenu unitAt ({ shake } as state_) oldCmds =
             , h = LevelGrid.halfPixelHeight
             }
     in
+    -- FIXME draw nine slice with text labels based upon how many menu entries there are
     nineSlice shake MenuSlice destinationRect oldCmds
 
 
@@ -279,8 +280,6 @@ type alias Slices =
 
 nineSlice : Shake -> SliceKind -> Sized ignored -> CommandRecords -> CommandRecords
 nineSlice shake kind { x, y, w, h } oldCmds =
-    -- FIXME draw nine slice with text labels based upon how many menu entries there are
-    -- once we have confirmed this gets drawn
     let
         edgeW : SpriteW
         edgeW =
@@ -289,6 +288,14 @@ nineSlice shake kind { x, y, w, h } oldCmds =
         edgeH : SpriteH
         edgeH =
             2
+
+        centerW : SpriteW
+        centerW =
+            LevelGrid.spriteTileWidth - (edgeW * 2)
+
+        centerH : SpriteH
+        centerH =
+            LevelGrid.spriteTileHeight - (edgeH * 2)
 
         -- ~ // Could also use a pair of opposite corners, though that makes things slightly less clear
         -- ~ macro_rules! slices_from_corners {
@@ -388,17 +395,26 @@ nineSlice shake kind { x, y, w, h } oldCmds =
                     , bottom = { spriteX = top.spriteX, spriteY = bottomLeft.spriteY }
                     }
 
+        afterLeftCorner : X
         afterLeftCorner =
             X.translate (W.fromInt edgeW) x
 
+        beforeRightCorner : X
         beforeRightCorner =
-            X.translate (W.subtract (W.fromInt (edgeW * LevelGrid.widthScale)) w) x
+            X.translate
+                (W.subtract
+                    w
+                    (W.fromInt (edgeW * LevelGrid.widthScale))
+                )
+                x
 
+        belowTopCorner : Y
         belowTopCorner =
             Y.translate (H.fromInt edgeH) y
 
+        aboveBottomCorner : Y
         aboveBottomCorner =
-            Y.translate (H.subtract (H.fromInt (edgeH * LevelGrid.heightScale)) h) y
+            Y.translate (H.subtract h (H.fromInt (edgeH * LevelGrid.heightScale))) y
 
         push : SpriteXY -> X -> Y -> SpriteW -> SpriteH -> CommandRecords -> CommandRecords
         push { spriteX, spriteY } xIn yIn sw sh =
@@ -417,8 +433,41 @@ nineSlice shake kind { x, y, w, h } oldCmds =
                     }
                 )
 
-        -- ~ stepBy : -> CommandRecords -> CommandRecords
-        -- ~ stepBy cmds =
+        drawDAndFStep : Y -> CommandRecords -> CommandRecords
+        drawDAndFStep fillY cmds =
+            let
+                remainingY =
+                    min
+                        centerH
+                        (case Y.subtract aboveBottomCorner fillY of
+                            Y y_ ->
+                                Basics.round y_
+                        )
+            in
+            cmds
+                |> push slices.left x fillY edgeW remainingY
+                |> push slices.right beforeRightCorner fillY edgeW remainingY
+
+        -- ~ stepBy : comparable -> ( comparable, comparable ) -> (comparable -> accumulator -> accumulator) -> accumulator -> accumulator
+        -- ~ stepBy by ( minimum, pastMaximum ) updater acc =
+        -- ~ if Y.lt start stop then
+        -- ~ updater minimum acc
+        -- ~ |> stepBy by
+        -- ~ ( minimum, pastMaximum )
+        -- ~ updater
+        -- ~ (Y.translate (H.fromInt centerH) start)
+        -- ~ stop
+        -- ~ else
+        -- ~ acc
+        -- TODO abstract this into something we can use for the other parts
+        drawDAndF : Y -> Y -> CommandRecords -> CommandRecords
+        drawDAndF start stop cmds =
+            if Y.lt start stop then
+                drawDAndFStep start cmds
+                    |> drawDAndF (Y.translate (H.fromInt centerH) start) stop
+
+            else
+                cmds
     in
     {-
        ABBBC
@@ -429,6 +478,9 @@ nineSlice shake kind { x, y, w, h } oldCmds =
     oldCmds
         -- Draw E
         -- ~ |> stepBy (...)
+        -- Draw D and F
+        |> drawDAndF belowTopCorner
+            (Y.translate (H.fromInt -centerH) aboveBottomCorner)
         -- Draw A
         |> push slices.topLeft x y edgeW edgeH
         -- Draw C
@@ -505,69 +557,6 @@ nineSlice shake kind { x, y, w, h } oldCmds =
 -- ~ override_colour
 -- ~ );
 -- ~ }
--- ~ // Draw A
--- ~ commands.sspr_overridable(
--- ~ slices.topLeft.apply(&commands.ui_spec),
--- ~ unscaled::Rect {
--- ~ x,
--- ~ y,
--- ~ w: edge_wh.w,
--- ~ h: edge_wh.h,
--- ~ },
--- ~ override_colour
--- ~ );
--- ~ // Draw C
--- ~ commands.sspr_overridable(
--- ~ slices.topRight.apply(&commands.ui_spec),
--- ~ unscaled::Rect {
--- ~ x: beforeRightCorner,
--- ~ y,
--- ~ w: edge_wh.w,
--- ~ h: edge_wh.h,
--- ~ },
--- ~ override_colour
--- ~ );
--- ~ // Draw G
--- ~ commands.sspr_overridable(
--- ~ slices.bottomLeft.apply(&commands.ui_spec),
--- ~ unscaled::Rect {
--- ~ x,
--- ~ y: aboveBottomCorner,
--- ~ w: edge_wh.w,
--- ~ h: edge_wh.h,
--- ~ },
--- ~ override_colour
--- ~ );
--- ~ // Draw I
--- ~ commands.sspr_overridable(
--- ~ slices.bottomRight.apply(&commands.ui_spec),
--- ~ unscaled::Rect {
--- ~ x: beforeRightCorner,
--- ~ y: aboveBottomCorner,
--- ~ w: edge_wh.w,
--- ~ h: edge_wh.h,
--- ~ },
--- ~ override_colour
--- ~ );
--- ~ oldCmds
--- ~ |> Array.push
--- ~ (SpriteIndex 1
--- ~ |> CommandRecord.drawSprite shake { x = x, y = y }
--- ~ )
--- ~ |> Array.push
--- ~ (CommandRecord.drawSpriteSized
--- ~ shake
--- ~ { x = x
--- ~ , y = y
--- ~ , w = W (2 * LevelGrid.widthScale)
--- ~ , h = H (2 * LevelGrid.heightScale)
--- ~ }
--- ~ { spriteX = 0
--- ~ , spriteY = 48
--- ~ , spriteW = 2
--- ~ , spriteH = 2
--- ~ }
--- ~ )
 
 
 menu : State -> CommandRecords -> CommandRecords

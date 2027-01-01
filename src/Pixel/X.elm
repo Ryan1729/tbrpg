@@ -17,3 +17,17 @@ translate width x =
     case ( width, x ) of
         ( W w, X x_ ) ->
             X (x_ + w)
+
+
+subtract : X -> X -> X
+subtract minuend subtrahend =
+    case ( minuend, subtrahend ) of
+        ( X m, X s ) ->
+            X ((-) m s)
+
+
+lt : X -> X -> Bool
+lt lhs rhs =
+    case ( lhs, rhs ) of
+        ( X l, X r ) ->
+            (<) l r

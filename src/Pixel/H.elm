@@ -11,10 +11,10 @@ fromInt =
 
 
 subtract : H -> H -> H
-subtract subtrahend minuend =
-    case ( subtrahend, minuend ) of
-        ( H s, H m ) ->
-            H (m - s)
+subtract minuend subtrahend =
+    case ( minuend, subtrahend ) of
+        ( H m, H s ) ->
+            H ((-) m s)
 
 
 times : Float -> H -> H
